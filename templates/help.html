@@ -60,7 +60,7 @@
                         <li><strong>Genomic location and identifiers:</strong> species, assembly, chromosome, coordinates, strand and external IDs.</li>
                         <li><strong>Functional annotation:</strong> GO terms, protein domains and best protein matches; click a term to open it at its source.</li>
                         <li><strong>Gene structure:</strong> one row per transcript; tall boxes are coding sequence, short boxes untranslated parts of exons, lines introns. Hover a box for its coordinates.</li>
-                        <li><strong>Neighbouring genes</strong>, <strong>orthologs</strong> in other assemblies, and <strong>expression</strong> in published RNA-seq studies, either of the gene itself or of its orthologs.</li>
+                        <li><strong>Neighbouring genes</strong> within 50 kb, and <strong>expression</strong> in published RNA-seq studies, either of the gene itself or of its orthologs. To find a gene's orthologs in other assemblies, use the <a href="#converter">Gene ID converter</a>.</li>
                         <li><strong>Sequences:</strong> genomic, CDS, protein, upstream and downstream sequence, to copy or download as FASTA.</li>
                     </ul>
                     <div class="method">
@@ -130,7 +130,7 @@
             <section id="orthology" class="help-card">
                 <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-sitemap text-brand-600 mr-1"></i> Gene families &amp; orthologs</h2></div>
                 <div class="hc-b">
-                    <p>A <strong>gene family</strong> (orthogroup) is a set of genes from different genomes that descend from one ancestral gene. <strong>Orthologs</strong> are the corresponding genes in two genomes. They are used by the Pangenome browser, the Gene ID converter, the ortholog list on gene pages, and to show a gene's expression through its orthologs.</p>
+                    <p>A <strong>gene family</strong> (orthogroup) is a set of genes from different genomes that descend from one ancestral gene. <strong>Orthologs</strong> are the corresponding genes in two genomes. They are used by the Pangenome browser, the Gene ID converter, and to show a gene's expression through its orthologs on gene pages.</p>
                     <div class="method">
                         <div class="mt">About the data</div>
                         <p>Families and orthologs were inferred with OrthoFinder from one protein per gene (the longest isoform) of every annotated assembly. Genes that fit no family are kept as single-gene families.</p>
