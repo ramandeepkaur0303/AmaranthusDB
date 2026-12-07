@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Co-expression Analysis - AmaranthusDB{% endblock %}
+
+{% block extra_head %}
+<style>
+    .coex-heat { border-collapse: separate; border-spacing: 2px; }
+    .coex-heat th.col { height: 120px; vertical-align: bottom; padding: 0 0 4px; }
+    .coex-heat th.col span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; max-height: 116px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: #4b5563; }
+    .coex-heat td.cell { width: 34px; min-width: 34px; height: 20px; border-radius: 2px; }
+    .coex-heat tr.query td.name { font-weight: 700; color: #1e293b; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-brand-600">Home</a> &raquo; Co-expression Analysis
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
+        <!-- Search panel -->
+        <div class="lg:col-span-3 space-y-4">
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div class="page-title-bar px-4 py-3">
+                    <h1 class="text-white font-bold text-sm"><i class="fa-solid fa-circle-nodes mr-2" style="color:#a5b4fc;"></i>Co-expression Analysis</h1>
+                </div>
+                <div class="p-4">
+                    <p class="text-xs text-gray-500 mb-3">
+                        Find genes whose expression rises and falls together with a gene of interest across the samples of a published RNA-seq study.
+                    </p>
+                    {% if studies %}
+                    <form method="get" action="{% url 'genome:coexpression' %}" class="grid grid-cols-1 md:grid-cols-6 gap-3">
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Gene ID</label>
+                            <input type="text" name="q" value="{{ query }}" placeholder="e.g. AmaPaChr07Ag123060"
+                                class="w-full px-3 py-2 border border-gray-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Study</label>
+                            <select name="dataset" class="w-full px-3 py-2 border border-gray-200 rounded text-xs text-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+                                {% for key, s in studies.items %}
+                                <option value="{{ key }}" {% if key == dataset %}selected{% endif %}>{{ s.accession }} · {{ s.title }} ({{ s.samples }} samples)</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Show top</label>
+                            <select name="top" class="w-full px-3 py-2 border border-gray-200 rounded text-xs text-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+                                {% for n in top_choices %}<option value="{{ n }}" {% if n == top %}selected{% endif %}>{{ n }} genes</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="flex flex-col justify-end gap-1">
+                            <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-semibold transition">
+                                <i class="fa-solid fa-magnifying-glass mr-1"></i> Search
+                            </button>
+                            <a href="{% url 'genome:coexpression' %}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded text-xs text-center transition">
+                                <i class="fa-solid fa-rotate-left mr-1"></i> Reset
+                            </a>
+                        </div>
+                    </form>
+                    {% else %}
+                    <p class="text-xs text-gray-400">No study with enough samples is available yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if not_found %}
+            <div class="bg-white rounded-lg border border-yellow-200 px-4 py-6 text-center">
+                <i class="fa-solid fa-triangle-exclamation text-yellow-500 text-lg mb-2"></i>
+                <p class="text-xs text-gray-600">Gene <strong class="font-mono">{{ query }}</strong> is not in {{ study.accession }}. Use the study's own gene ID or a database gene ID it is linked to.</p>
+            </div>
+            {% elif not_expressed %}
+            <div class="bg-white rounded-lg border border-yellow-200 px-4 py-6 text-center">
+                <i class="fa-solid fa-triangle-exclamation text-yellow-500 text-lg mb-2"></i>
+                <p class="text-xs text-gray-600"><strong class="font-mono">{{ query_row.id }}</strong> is expressed in too few samples of {{ study.accession }} for a meaningful correlation.</p>
+            </div>
+            {% elif result %}
+            <!-- Query gene -->
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div class="bg-slate-800 text-white px-4 py-2 flex justify-between items-center">
+                    <span class="text-xs font-semibold">Query gene: {{ query_row.id }}</span>
+                    {% if query_row.gene %}<a href="{% url 'genome:gene_detail' query_row.gene.gene_id %}" class="text-[10px] text-brand-300 hover:text-white">View gene &raquo;</a>{% endif %}
+                </div>
+                <div class="px-4 py-2 text-xs text-gray-500">
+                    {{ study.accession }} · <em>{{ study.species }}</em> · {{ result.n_samples }} samples · {{ result.n_genes }} expressed genes compared
+                    {% if query_row.gene and query_row.gene.gene_id != query_row.id %}<br>Database gene: <a class="text-brand-600 hover:underline" href="{% url 'genome:gene_detail' query_row.gene.gene_id %}">{{ query_row.gene.gene_id }}</a>{% if query_row.gene.tier == 'partial' %} <span class="text-gray-400">(partial match)</span>{% elif query_row.gene.tier == 'one_to_one' %} <span class="text-gray-400">(1:1)</span>{% endif %}{% endif %}
+                    {% if query_row.gene.description %}<br>{{ query_row.gene.description|truncatechars:140 }}{% endif %}
+                    {% if other_rows %}<br><span class="text-gray-400">This database gene is also linked to {{ other_rows|join:", " }} in this study; the 1:1 match (or the first ID) is used.</span>{% endif %}
+                </div>
+            </div>
+
+            <!-- Heatmap -->
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5 flex justify-between items-center">
+                    <h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-table-cells text-indigo-500 mr-1"></i> Expression Heatmap</h2>
+                    <span class="text-[10px] text-gray-400">Condition means; each row coloured from its lowest (light) to highest (dark) value</span>
+                </div>
+                <div class="p-4 overflow-x-auto">
+                    <table class="coex-heat text-[11px]">
+                        <thead>
+                            <tr>
+                                <th></th><th></th>
+                                {% for g in groups %}<th class="col" title="{{ g.full }}"><span>{{ g.label }}</span></th>{% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for h in heat %}
+                            <tr class="{% if h.is_query %}query{% endif %}">
+                                <td class="name pr-3 whitespace-nowrap font-mono">{{ h.id }}</td>
+                                <td class="pr-3 text-right whitespace-nowrap text-gray-500">{% if h.is_query %}query{% else %}{{ h.r|floatformat:3 }}{% endif %}</td>
+                                {% for c in h.cells %}<td class="cell" style="background:{{ c.bg }}" title="{{ h.id }} · {{ c.label }}: {{ c.value }}"></td>{% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Results table -->
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5 flex justify-between items-center">
+                    <h2 class="text-xs font-semibold text-gray-700">Co-expressed Genes ({{ result.hits|length }})</h2>
+                    <span class="text-[10px] text-gray-400">Ranked by Pearson correlation (PCC)</span>
+                </div>
+                <table class="w-full text-xs">
+                    <thead>
+                        <tr class="bg-gray-50/50 text-left text-gray-500 uppercase text-[10px] tracking-wider">
+                            <th class="px-4 py-2 font-semibold">#</th>
+                            <th class="px-4 py-2 font-semibold">Study gene ID</th>
+                            <th class="px-4 py-2 font-semibold">Database gene</th>
+                            <th class="px-4 py-2 font-semibold">Description</th>
+                            <th class="px-4 py-2 font-semibold text-right">PCC</th>
+                            <th class="px-4 py-2 font-semibold text-right whitespace-nowrap">p-value</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        {% for h in heat %}{% if not h.is_query %}
+                        <tr class="hover:bg-indigo-50/30 transition-colors">
+                            <td class="px-4 py-1.5 text-gray-400">{{ forloop.counter0 }}</td>
+                            <td class="px-4 py-1.5 font-mono whitespace-nowrap"><a href="?dataset={{ dataset }}&top={{ top }}&q={{ h.id|urlencode }}" class="text-indigo-600 hover:underline" title="Use as query">{{ h.id }}</a></td>
+                            <td class="px-4 py-1.5">{% if h.gene %}<a href="{% url 'genome:gene_detail' h.gene.gene_id %}" class="text-brand-600 hover:underline font-mono">{{ h.gene.gene_id }}</a>{% if h.gene.tier == 'partial' %} <span class="text-gray-400 text-[10px]">partial</span>{% elif h.gene.tier == 'one_to_one' %} <span class="text-gray-400 text-[10px]">1:1</span>{% endif %}{% else %}<span class="text-gray-300">-</span>{% endif %}</td>
+                            <td class="px-4 py-1.5 text-gray-500">{{ h.gene.description|default:"-"|truncatechars:70 }}</td>
+                            <td class="px-4 py-1.5 text-right font-mono font-medium text-indigo-600">{{ h.r|floatformat:3 }}</td>
+                            <td class="px-4 py-1.5 text-right font-mono text-gray-500 whitespace-nowrap">{% if h.p < 0.0001 %}{{ h.p|stringformat:".1e" }}{% else %}{{ h.p|floatformat:4 }}{% endif %}</td>
+                        </tr>
+                        {% endif %}{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="space-y-4">
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5">
+                    <h3 class="text-xs font-semibold text-gray-600"><i class="fa-solid fa-circle-info text-blue-500 mr-1"></i> About</h3>
+                </div>
+                <div class="p-4 text-[10px] text-gray-500 space-y-2 leading-relaxed">
+                    <p>Co-expressed genes often share functions, pathways or regulators.</p>
+                    <p><strong>How it is computed:</strong> correlations are calculated by AmaranthusDB from the study's published values (raw counts are first scaled to counts per million), using log2(x + 1) values of every sample. Genes expressed (value &ge; 1) in fewer than 3 samples are left out.</p>
+                    <p><strong>PCC</strong> = Pearson correlation coefficient (&minus;1 to 1). <strong>p-value</strong> = two-sided t-test of the correlation, not corrected for the many genes compared.</p>
+                    <p>Only studies with at least {{ min_samples }} samples are offered; correlations over fewer samples are unreliable.</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5">
+                    <h3 class="text-xs font-semibold text-gray-600"><i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i> Tips</h3>
+                </div>
+                <div class="p-4 text-[10px] text-gray-500 space-y-1">
+                    <p>&bull; Enter the study's gene ID or the database gene ID it is linked to</p>
+                    <p>&bull; Click a study gene ID in the results to use it as the new query</p>
+                    <p>&bull; Hover over a heatmap cell to see its value</p>
+                    <p>&bull; Full expression profiles are in the <a href="{% url 'genome:expression_viewer' %}" class="text-brand-600 hover:underline">Expression Atlas</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}BLAST Search - AmaranthusDB{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="/static/blast-it/css/blastit.css?v=20261203">
+{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-green-700">Home</a> &raquo; BLAST Search
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <div class="lg:col-span-3">
+            <div class="border border-gray-200 rounded bg-white">
+                <div class="page-title-bar px-4 py-2 flex justify-between items-center">
+                    <h1 class="text-sm font-semibold"><svg class="adb-ico mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-blast"></use></svg> BLAST Search</h1>
+                    <span class="text-xs text-green-200">Powered by <strong>BLAST-IT</strong> / NCBI BLAST+</span>
+                </div>
+                <div class="p-4">
+                    {% if error %}
+                    <div class="mb-4 bg-red-50 border border-red-200 rounded px-3 py-2 text-xs text-red-700">
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> {{ error }}
+                    </div>
+                    {% endif %}
+
+                    <p class="text-xs text-gray-600 mb-4">
+                        Search for sequence similarity against <em>Amaranthus</em> genome databases using NCBI BLAST+.
+                        Paste your FASTA sequence or upload a file to begin.
+                    </p>
+
+                    <form method="post" action="{% url 'genome:blast' %}" enctype="multipart/form-data" id="blastForm">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">
+                                <i class="fa-solid fa-dna mr-1 text-gray-400"></i> Query Sequence (FASTA format)
+                            </label>
+                            <textarea name="sequence" rows="7" placeholder=">sequence_name&#10;ATGCGATCGATCGATCGATCG..."
+                                class="w-full px-3 py-1.5 border border-gray-300 rounded text-xs font-mono focus:outline-none focus:border-green-500 bg-gray-50">{{ query_seq|default:"" }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">
+                                <i class="fa-solid fa-upload mr-1 text-gray-400"></i> Or Upload FASTA File
+                            </label>
+                            <input type="file" name="queryfile" accept=".fasta,.fa,.fna,.faa,.txt"
+                                class="w-full px-3 py-1 border border-gray-300 rounded text-xs text-gray-600 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-green-50 file:text-green-700">
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Program</label>
+                                <select name="program" id="programList" class="w-full px-3 py-1.5 border border-gray-300 rounded text-xs focus:outline-none focus:border-green-500">
+                                    <option value="blastn">blastn (nucleotide vs nucleotide)</option>
+                                    <option value="blastp">blastp (protein vs protein)</option>
+                                    <option value="blastx">blastx (transl. nucl. vs protein)</option>
+                                    <option value="tblastn">tblastn (protein vs transl. nucl.)</option>
+                                    <option value="tblastx">tblastx (transl. vs transl.)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Database</label>
+                                <select name="database" class="w-full px-3 py-1.5 border border-gray-300 rounded text-xs focus:outline-none focus:border-green-500">
+                                    <option value="all_genomes" {% if selected_database == "all_genomes" %}selected{% endif %}>All local Amaranthus genomes</option>
+                                    {% for sp in species_list %}
+                                    <option value="{{ sp.blast_database_value }}" {% if selected_database == sp.blast_database_value %}selected{% endif %}>{{ sp.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">E-value</label>
+                                <select name="evalue" class="w-full px-3 py-1.5 border border-gray-300 rounded text-xs focus:outline-none focus:border-green-500">
+                                    <option value="1e-3">1e-3</option>
+                                    <option value="1e-5" selected>1e-5</option>
+                                    <option value="1e-10">1e-10</option>
+                                    <option value="1e-20">1e-20</option>
+                                    <option value="1e-50">1e-50</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Nucleotide search mode</label>
+                            <select name="blast_task" class="w-full px-3 py-1.5 border border-gray-300 rounded text-xs focus:outline-none focus:border-green-500">
+                                <option value="megablast" {% if selected_blast_task == "megablast" %}selected{% endif %}>Fast exact / near-exact genome search (recommended)</option>
+                                <option value="blastn" {% if selected_blast_task == "blastn" %}selected{% endif %}>Sensitive nucleotide search</option>
+                                <option value="dc-megablast" {% if selected_blast_task == "dc-megablast" %}selected{% endif %}>Cross-species nucleotide search</option>
+                            </select>
+                        </div>
+
+                        <label class="flex items-center gap-2 text-xs text-gray-600 mb-4">
+                            <input type="checkbox" name="mask_low_complexity" {% if mask_low_complexity %}checked{% endif %}>
+                            Mask low-complexity nucleotide sequence
+                            <span class="text-[10px] text-gray-400">Leave unchecked for exact repeat-rich genome searches.</span>
+                        </label>
+
+                        <div class="flex gap-2">
+                            <button type="submit" class="px-5 py-1.5 bg-green-700 text-white rounded text-sm font-semibold hover:bg-green-800 transition">
+                                <svg class="adb-ico mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-blast"></use></svg> Run BLAST
+                            </button>
+                            <button type="reset" class="px-4 py-1.5 bg-gray-100 text-gray-600 rounded text-sm hover:bg-gray-200 transition">
+                                <i class="fa-solid fa-rotate-left mr-1"></i> Clear
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="space-y-4">
+            <div class="border border-gray-200 rounded bg-white">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+                    <h3 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-circle-question mr-1 text-gray-400"></i> BLAST Programs</h3>
+                </div>
+                <div class="p-3 text-[11px] text-gray-600 space-y-1.5">
+                    <div><strong class="text-gray-700">blastn</strong> &mdash; Nucleotide query vs nucleotide DB</div>
+                    <div><strong class="text-gray-700">blastp</strong> &mdash; Protein query vs protein DB</div>
+                    <div><strong class="text-gray-700">blastx</strong> &mdash; Translated nucleotide vs protein DB</div>
+                    <div><strong class="text-gray-700">tblastn</strong> &mdash; Protein vs translated nucleotide DB</div>
+                    <div><strong class="text-gray-700">tblastx</strong> &mdash; Translated vs translated DB</div>
+                </div>
+            </div>
+
+            <div class="border border-gray-200 rounded bg-white">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+                    <h3 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-lightbulb mr-1 text-amber-400"></i> Tips</h3>
+                </div>
+                <div class="p-3 text-[11px] text-gray-600 space-y-1">
+                    <p>- Paste sequence in FASTA format with a header line starting with &gt;</p>
+                    <p>- Choose the correct program for your query type</p>
+                    <p>- Lower E-value = more stringent results</p>
+                    <p>- Select a specific species DB for faster searches</p>
+                </div>
+            </div>
+
+            <div class="border border-gray-200 rounded bg-white">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+                    <h3 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-link mr-1 text-gray-400"></i> Related Tools</h3>
+                </div>
+                <div class="p-3 text-xs space-y-1.5">
+                    <a href="{% url 'genome:dotplot' %}" class="block text-green-700 hover:underline"><svg class="adb-ico mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-dotplot"></use></svg> Dotplot Viewer</a>
+                    <a href="{% url 'genome:synteny_viewer' %}" class="block text-green-700 hover:underline"><svg class="adb-ico mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-synteny"></use></svg> Synteny Viewer</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Population Genome Browser - AmaranthusDB{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-2xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4"><a href="/" class="hover:text-brand-700">Home</a> &raquo; <a href="{% url 'genome:variation_browser' %}" class="hover:text-brand-700">Population Diversity</a> &raquo; Genome Browser</div>
+    <section class="border border-gray-200 bg-white">
+        <div class="px-5 py-4 border-b border-gray-200 flex flex-col md:flex-row md:items-center md:justify-between gap-3" style="background:#f7faf8;">
+            <div>
+                <h1 class="text-base font-semibold text-gray-900"><i class="fa-solid fa-dna text-brand-600 mr-2"></i>AmaranthusDB Population Genome Browser</h1>
+                <p class="text-xs text-gray-500 mt-1">Diversity and variant tracks on the A. hypochondriacus v2.0 reference.</p>
+            </div>
+            <a href="{% static 'jbrowse2/index.html' %}?config=/genome/variation/popamaranth/jbrowse2/config.json" target="_blank" rel="noopener" class="inline-flex items-center justify-center px-3 py-2 border border-brand-600 text-brand-700 text-xs font-semibold rounded hover:bg-brand-50">Open full screen <i class="fa-solid fa-arrow-up-right-from-square ml-2"></i></a>
+        </div>
+        <div class="px-5 py-3 border-b border-gray-200 text-xs text-gray-600">JBrowse 2 view with diversity, FST, selection-sweep, annotation, and indexed population-VCF tracks for A. caudatus, A. cruentus, A. hypochondriacus, A. hybridus, and A. quitensis. Coordinates are retained exactly as published.</div>
+        <div class="bg-gray-50 p-3">
+            <iframe title="AmaranthusDB population genome browser" src="{% static 'jbrowse2/index.html' %}?config=/genome/variation/popamaranth/jbrowse2/config.json" class="w-full border border-gray-300 bg-white" style="height:calc(100vh - 290px); min-height:680px;" loading="eager"></iframe>
+        </div>
+        <div class="px-5 py-3 border-t border-gray-200 text-xs text-gray-500">Legacy view: <a class="text-brand-700 hover:underline" href="{% static 'popamaranth/index.html' %}?data=/genome/variation/popamaranth/data" target="_blank" rel="noopener">open JBrowse 1</a></div>
+    </section>
+</div>
+{% endblock %}

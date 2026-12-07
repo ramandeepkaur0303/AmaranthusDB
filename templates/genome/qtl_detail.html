@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}{{ record.name }} — QTL — AmaranthusDB{% endblock %}
+
+{% block extra_head %}
+<style>
+#karyogram-svg text { font-family: monospace; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-lg mx-auto px-4 py-6">
+
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-brand-600">Home</a>
+        <i class="fa-solid fa-chevron-right mx-2 text-[8px] opacity-40"></i>
+        <a href="{% url 'genome:qtl_gwas' %}" class="hover:text-brand-600">QTL Browser</a>
+        <i class="fa-solid fa-chevron-right mx-2 text-[8px] opacity-40"></i>
+        <span class="text-gray-800 font-semibold">{{ record.name }}</span>
+    </div>
+
+    <!-- Header -->
+    <div class="bg-white border border-gray-200 rounded-xl overflow-hidden mb-5">
+        <div class="px-6 py-5" style="background:linear-gradient(135deg,#0a1f14,#1a4a2e);">
+            <div class="flex items-start justify-between gap-4 flex-wrap">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold
+                            {% if record.trait_category == 'resistance' %}bg-rose-900/30 text-rose-300
+                            {% elif record.trait_category == 'yield' or record.trait_category == 'quality' %}bg-amber-900/30 text-amber-300
+                            {% elif record.trait_category == 'flowering' %}bg-blue-900/30 text-blue-300
+                            {% elif record.trait_category == 'abiotic' %}bg-violet-900/30 text-violet-300
+                            {% elif record.trait_category == 'morphology' %}bg-green-900/30 text-green-300
+                            {% else %}bg-gray-700 text-gray-300{% endif %}">
+                            {{ record.get_trait_category_display }}
+                        </span>
+                    </div>
+                    <h1 class="text-white font-bold text-xl font-mono">{{ record.name }}</h1>
+                    {% if record.trait %}<p class="text-sm mt-1" style="color:rgba(255,255,255,.6);">{{ record.trait }}</p>{% endif %}
+                </div>
+                <div class="flex flex-wrap gap-3 text-[11px] text-white/60">
+                    {% if record.lod_score %}<div class="text-center"><div class="text-lg font-bold text-brand-300">{{ record.lod_score|floatformat:1 }}</div><div>LOD</div></div>{% endif %}
+                    {% if record.r2_pve %}<div class="text-center"><div class="text-lg font-bold text-brand-300">{{ record.r2_pve|floatformat:1 }}%</div><div>PVE</div></div>{% endif %}
+                    {% if interval_size %}<div class="text-center"><div class="text-lg font-bold text-brand-300">{{ interval_size|floatformat:0 }}</div><div>bp interval</div></div>{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
+        <!-- Location -->
+        <div class="bg-white border border-gray-200 rounded-xl p-4">
+            <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wide mb-3">
+                <i class="fa-solid fa-map-pin mr-1 text-rose-500"></i>Location
+            </h3>
+            <dl class="space-y-2 text-xs">
+                {% if record.assembly %}
+                <div class="flex justify-between"><dt class="text-gray-500">Assembly</dt><dd class="font-semibold text-gray-800">{{ record.assembly.full_display_name }}</dd></div>
+                <div class="flex justify-between"><dt class="text-gray-500">Species</dt><dd class="italic text-gray-700">{{ record.assembly.species.name }}</dd></div>
+                {% elif record.species_label %}
+                <div class="flex justify-between"><dt class="text-gray-500">Species / panel</dt><dd class="italic text-gray-700">{{ record.species_label }}</dd></div>
+                {% endif %}
+                {% if record.chromosome %}
+                <div class="flex justify-between"><dt class="text-gray-500">Chromosome</dt><dd class="font-mono text-gray-700">{{ record.chromosome.name }}</dd></div>
+                {% elif record.chromosome_label %}
+                <div class="flex justify-between"><dt class="text-gray-500">Chromosome</dt><dd class="font-mono text-gray-700">{{ record.chromosome_label }}</dd></div>
+                {% endif %}
+                {% if record.reference_genome %}<div class="flex justify-between gap-3"><dt class="text-gray-500 shrink-0">Reference genome</dt><dd class="text-gray-700 text-right">{{ record.reference_genome }}</dd></div>{% endif %}
+                {% if record.start %}<div class="flex justify-between"><dt class="text-gray-500">Start</dt><dd class="font-mono text-gray-700">{{ record.start|floatformat:0 }}</dd></div>{% endif %}
+                {% if record.end %}<div class="flex justify-between"><dt class="text-gray-500">End</dt><dd class="font-mono text-gray-700">{{ record.end|floatformat:0 }}</dd></div>{% endif %}
+                {% if record.peak_marker %}<div class="flex justify-between"><dt class="text-gray-500">Peak marker</dt><dd class="font-mono text-gray-700">{{ record.peak_marker }}</dd></div>{% endif %}
+                {% if record.peak_bp %}<div class="flex justify-between gap-3"><dt class="text-gray-500 shrink-0">Peak position</dt><dd class="text-gray-700 text-right"><span class="font-mono">{{ record.peak_bp|floatformat:0 }}</span> bp</dd></div>{% endif %}
+                {% if record.position_cm %}<div class="flex justify-between gap-3"><dt class="text-gray-500 shrink-0">Genetic position</dt><dd class="text-gray-700 text-right"><span class="font-mono">{{ record.position_cm }}</span> cM</dd></div>{% endif %}
+            </dl>
+        </div>
+
+        <!-- Statistics -->
+        <div class="bg-white border border-gray-200 rounded-xl p-4">
+            <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wide mb-3">
+                <i class="fa-solid fa-chart-bar mr-1 text-brand-500"></i>Statistics
+            </h3>
+            <dl class="space-y-2 text-xs">
+                {% if record.lod_score is not None %}<div class="flex justify-between"><dt class="text-gray-500">LOD score</dt><dd class="font-semibold text-gray-800">{{ record.lod_score|floatformat:2 }}</dd></div>{% endif %}
+                {% if record.r2_pve is not None %}<div class="flex justify-between"><dt class="text-gray-500">PVE (%)</dt><dd class="font-semibold text-gray-800">{{ record.r2_pve|stringformat:".3g" }}%</dd></div>{% endif %}
+                {% if record.p_value is not None %}<div class="flex justify-between gap-3"><dt class="text-gray-500 shrink-0">p-value</dt><dd class="text-gray-700 text-right"><span class="font-mono">{{ record.p_value|stringformat:".3g" }}</span></dd></div>{% endif %}
+                {% if record.additive_effect %}<div class="flex justify-between gap-3"><dt class="text-gray-500 shrink-0">Additive effect</dt><dd class="text-gray-700 text-right">{{ record.additive_effect }}</dd></div>{% endif %}
+                {% if record.dominance_effect %}<div class="flex justify-between gap-3"><dt class="text-gray-500 shrink-0">Dominance effect</dt><dd class="text-gray-700 text-right">{{ record.dominance_effect }}</dd></div>{% endif %}
+                {% if record.flanking_markers %}<div class="flex justify-between"><dt class="text-gray-500">Flanking markers</dt><dd class="font-mono text-gray-600 text-[10px]">{{ record.flanking_markers }}</dd></div>{% endif %}
+                {% if interval_size %}<div class="flex justify-between"><dt class="text-gray-500">Interval size</dt><dd class="font-mono text-gray-700">{{ interval_size|floatformat:0 }} bp</dd></div>{% endif %}
+            </dl>
+        </div>
+
+        <!-- Study -->
+        <div class="bg-white border border-gray-200 rounded-xl p-4">
+            <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wide mb-3"><i class="fa-solid fa-book-open mr-1 text-green-500"></i>Study</h3>
+            <dl class="space-y-2 text-xs">
+                {% if record.study_id %}<div class="flex justify-between gap-3"><dt class="text-gray-500 shrink-0">Study</dt><dd class="text-gray-700 text-right">{% if study.doi %}<a href="https://doi.org/{{ study.doi }}" target="_blank" rel="noopener" class="text-brand-700 hover:underline">{{ record.study_id }}</a>{% else %}{{ record.study_id }}{% endif %}</dd></div>{% endif %}
+                {% if record.population %}<div class="flex justify-between gap-3"><dt class="text-gray-500 shrink-0">Population</dt><dd class="text-gray-700 text-right">{{ record.population }}</dd></div>{% endif %}
+                {% if record.environment %}<div class="flex justify-between gap-3"><dt class="text-gray-500 shrink-0">Environment</dt><dd class="text-gray-700 text-right">{{ record.environment }}</dd></div>{% endif %}
+                {% if record.method %}<div class="flex justify-between gap-3"><dt class="text-gray-500 shrink-0">Method</dt><dd class="text-gray-700 text-right">{{ record.method }}</dd></div>{% endif %}
+                {% if record.trait_original %}<div class="flex justify-between gap-3"><dt class="text-gray-500 shrink-0">Trait (as published)</dt><dd class="text-gray-700 text-right">{{ record.trait_original }}</dd></div>{% endif %}
+            </dl>
+        </div>
+    </div>
+
+    <!-- Chromosomal location SVG karyogram -->
+    {% if has_location %}
+    <div class="bg-white border border-gray-200 rounded-xl overflow-hidden mb-4">
+        <div class="bg-gray-50 border-b border-gray-200 px-5 py-2.5 flex items-center justify-between">
+            <h3 class="text-xs font-semibold text-gray-700">
+                <i class="fa-solid fa-chromosome mr-2 text-brand-500"></i>Chromosomal Location
+            </h3>
+            <div class="flex items-center gap-3 text-[10px] text-gray-500">
+                <span class="flex items-center gap-1">
+                    <span class="inline-block w-3 h-2 rounded-sm bg-brand-400"></span>QTL interval
+                </span>
+                <span class="font-mono font-bold text-brand-600">{{ locus_label }}</span>
+                <span class="font-mono text-gray-400 text-[9px]">{{ record.chromosome.name }}</span>
+            </div>
+        </div>
+        <div class="px-4 py-4 overflow-x-auto">
+            <svg id="karyogram-svg" width="100%" style="display:block;"></svg>
+        </div>
+        <div class="px-5 py-2 border-t border-gray-100 bg-gray-50 text-[10px] text-gray-400">
+            {{ record.assembly.full_display_name }} — chromosomes ordered by length (Chr1 = longest).
+            <strong class="text-brand-600">{{ locus_label }}</strong> ({{ record.chromosome.name }}) — interval {{ record.start|floatformat:0 }}–{{ record.end|floatformat:0 }} bp.
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Candidate genes -->
+    {% if candidate_genes_list %}
+    <div class="bg-white border border-gray-200 rounded-xl p-4 mb-4">
+        <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wide mb-3">
+            <i class="fa-solid fa-dna mr-1 text-brand-500"></i>Candidate Genes
+        </h3>
+        <p class="text-[11px] text-gray-400 mb-2">As published; IDs found in AmaranthusDB link to their gene page.</p>
+        <div class="flex flex-wrap gap-2">
+            {% for cg in candidate_genes_list %}
+            {% if cg.gene_id %}
+            <a href="{% url 'genome:gene_detail' cg.gene_id %}" class="text-xs font-mono px-3 py-1 rounded-lg border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 transition">{{ cg.text }}</a>
+            {% else %}
+            <span class="text-xs font-mono px-3 py-1 rounded-lg border border-gray-200 bg-gray-50 text-gray-700">{{ cg.text }}</span>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Notes -->
+    {% if record.notes %}
+    <div class="bg-white border border-gray-200 rounded-xl p-4 mb-4">
+        <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wide mb-2">
+            <i class="fa-solid fa-note-sticky mr-1 text-yellow-500"></i>Notes
+        </h3>
+        <p class="text-xs text-gray-600">{{ record.notes }}</p>
+    </div>
+    {% endif %}
+
+
+    <!-- Source publication -->
+    <div class="bg-white border border-gray-200 rounded-xl p-4 mb-4">
+        <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wide mb-3"><i class="fa-solid fa-book mr-1 text-gray-500"></i>Source publication</h3>
+        <div class="text-xs text-gray-700 space-y-2 leading-relaxed">
+            {% if study %}
+            <p>{{ study.authors }}{% if study.year %} ({{ study.year }}){% endif %}. {{ study.title }}{% if study.title|slice:"-1:" != "." %}.{% endif %} {% if study.journal %}<em>{{ study.journal }}</em>.{% endif %}
+                {% if study.doi %}<a href="https://doi.org/{{ study.doi }}" target="_blank" rel="noopener" class="text-brand-700 hover:underline ml-1">doi:{{ study.doi }} <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i></a>{% endif %}
+                {% if study.pmcid %}<a href="https://www.ncbi.nlm.nih.gov/pmc/articles/{{ study.pmcid }}/" target="_blank" rel="noopener" class="text-brand-700 hover:underline ml-2">{{ study.pmcid }} <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i></a>{% endif %}</p>
+            {% elif record.study_id %}<p>{{ record.study_id }}</p>{% endif %}
+            {% if references_list %}<p><span class="text-gray-500">Reported in:</span> {{ references_list|join:"; " }}</p>{% endif %}
+            {% if record.source_database %}<p class="text-gray-500">Curated by {{ record.source_database }}{% if record.source_record_id %} ({{ record.source_record_id }}){% endif %}{% if record.source_url %} · <a href="{{ record.source_url }}" target="_blank" rel="noopener" class="text-brand-700 hover:underline">View source <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i></a>{% endif %}</p>{% endif %}
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="flex items-center justify-between mt-2">
+        <a href="{% url 'genome:qtl_gwas' %}" class="text-xs px-4 py-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition">
+            <i class="fa-solid fa-arrow-left mr-1"></i>Back to QTL Browser
+        </a>
+        <div class="flex gap-2">
+            {% if prev_record %}
+            <a href="{% url 'genome:qtl_detail' prev_record.pk %}" class="text-xs px-3 py-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition">
+                <i class="fa-solid fa-chevron-left mr-1"></i>Prev
+            </a>
+            {% endif %}
+            {% if next_record %}
+            <a href="{% url 'genome:qtl_detail' next_record.pk %}" class="text-xs px-3 py-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition">
+                Next<i class="fa-solid fa-chevron-right ml-1"></i>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if has_location %}
+<script>
+(function () {
+    var chroms = {{ chrom_json|safe }};
+    var ann    = {{ annotation_json|safe }};
+    var color  = '#16a34a';
+
+    var svg = document.getElementById('karyogram-svg');
+    if (!svg || !chroms.length) return;
+
+    var LABEL_W = 38, BAR_H = 14, ROW_H = 26, PAD_T = 8, PAD_R = 10;
+    var maxLen = Math.max.apply(null, chroms.map(function(c){ return c.length; }));
+    var svgW = svg.parentElement ? (svg.parentElement.clientWidth || 700) : 700;
+    var barW = svgW - LABEL_W - PAD_R - 4;
+    var totalH = PAD_T * 2 + chroms.length * ROW_H;
+
+    svg.setAttribute('viewBox', '0 0 ' + svgW + ' ' + totalH);
+    svg.setAttribute('height', totalH);
+
+    var NS = 'http://www.w3.org/2000/svg';
+    function el(tag, attrs) {
+        var e = document.createElementNS(NS, tag);
+        Object.keys(attrs).forEach(function(k){ e.setAttribute(k, attrs[k]); });
+        return e;
+    }
+
+    chroms.forEach(function(chr, i) {
+        var y    = PAD_T + i * ROW_H;
+        var isHi = (chr.name === ann.chr);
+        var cW   = Math.round(chr.length / maxLen * barW);
+
+        var lbl = el('text', {x: LABEL_W - 4, y: y + BAR_H - 3, 'text-anchor':'end',
+            'font-size':'9', fill: isHi ? '#15803d' : '#6b7280', 'font-weight': isHi ? '700' : '400'});
+        lbl.textContent = chr.name;
+        svg.appendChild(lbl);
+
+        svg.appendChild(el('rect', {x: LABEL_W, y: y, width: cW, height: BAR_H, rx:3, ry:3,
+            fill: isHi ? '#f0fdf4' : '#f8fafc', stroke: isHi ? '#86efac' : '#e2e8f0', 'stroke-width':'1'}));
+
+        if (isHi) {
+            var aStart = Math.round(ann.start / maxLen * barW);
+            var aStop  = Math.round(ann.stop  / maxLen * barW);
+            var aW = Math.max(aStop - aStart, 4);
+
+            svg.appendChild(el('rect', {x: LABEL_W + aStart, y: y - 1, width: aW, height: BAR_H + 2,
+                rx:2, ry:2, fill: color, opacity:'0.85'}));
+
+            var labelX = Math.min(LABEL_W + aStart + aW / 2, svgW - PAD_R - 40);
+            var lbl2 = el('text', {x: labelX, y: y - 3, 'text-anchor':'middle',
+                'font-size':'8', fill:'#166534', 'font-weight':'600'});
+            lbl2.textContent = ann.name;
+            svg.appendChild(lbl2);
+        }
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

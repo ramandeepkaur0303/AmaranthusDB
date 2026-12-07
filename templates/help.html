@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}Help - AmaranthusDB{% endblock %}
+
+{% block extra_head %}
+<style>
+    .help-card { border:1px solid #e5e7eb; border-radius:.5rem; background:#fff; overflow:hidden; scroll-margin-top:80px; }
+    .help-card .hc-h { background:#f9fafb; border-bottom:1px solid #e5e7eb; padding:.625rem 1rem; }
+    .help-card .hc-b { padding:1rem; font-size:.75rem; color:#4b5563; line-height:1.6; }
+    .help-card .hc-b p + p, .help-card .hc-b p + ul, .help-card .hc-b ul + p, .help-card .hc-b ol + p { margin-top:.5rem; }
+    .help-card ul { list-style:disc; padding-left:1.1rem; }
+    .help-card li + li { margin-top:.2rem; }
+    .method { margin-top:.75rem; border-top:1px dashed #e5e7eb; padding-top:.6rem; }
+    .method .mt { font-weight:600; color:#374151; margin-bottom:.2rem; }
+    .help-card code { background:#f3f4f6; padding:0 .25rem; border-radius:.2rem; }
+    .cls { display:grid; grid-template-columns: 110px 1fr; gap:.35rem .75rem; margin-top:.5rem; }
+    .cls dt { font-weight:600; color:#374151; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-green-700">Home</a> &raquo; Help
+    </div>
+
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4">
+        <div class="page-title-bar px-4 py-3"><h1 class="text-white font-bold text-sm"><i class="fa-solid fa-circle-question mr-2" style="color:#6dc99a;"></i>Help</h1></div>
+        <div class="p-4 text-xs text-gray-600">How to use each AmaranthusDB page: what it shows, its features, and how to search it and read the results. Each section ends with a short note on how the data behind the page were produced.</div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
+        <div class="lg:col-span-3 space-y-4">
+
+            <section id="data" class="help-card">
+                <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><svg class="adb-ico text-brand-600 mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-species"></use></svg> Species &amp; assemblies</h2></div>
+                <div class="hc-b">
+                    <p>Open <strong>Browse &gt; Species</strong> to see every species in the database. Click a species to open its page, which shows:</p>
+                    <ul>
+                        <li>its assemblies, grouped by project, with assembly statistics (size, contiguity, gene counts where available);</li>
+                        <li>links to each assembly's source record (NCBI, CoGe, EMBL-ENA) and its publication;</li>
+                        <li>download links for the genome, gene models, proteins and CDS.</li>
+                    </ul>
+                    <p>Click an assembly to open its own page with chromosomes or scaffolds and files. <strong>Browse &gt; Statistics</strong> summarises the database by species.</p>
+                    <div class="method">
+                        <div class="mt">About the data</div>
+                        <p>Genome sequences, gene models, proteins and CDS are the files released by the authors, loaded unchanged and checked against the source. Gene IDs are the published IDs. When both haplotypes of an assembly use the same IDs, <code>_hap1</code>/<code>_hap2</code> is added to keep every ID unique; the published ID still finds the gene.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="genes" class="help-card">
+                <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-dna text-brand-600 mr-1"></i> Gene search &amp; gene pages</h2></div>
+                <div class="hc-b">
+                    <p><strong>Searching:</strong> type a gene ID, gene name, a word from the description, or a functional term (GO ID or name, InterPro or PANTHER ID, protein name). Narrow the results with the species, assembly, gene type and chromosome filters. The search box on the homepage works the same way.</p>
+                    <p>Examples: <code>AmaPaChr07Ag123060</code>, <code>acetolactate synthase</code>, <code>GO:0015979</code>, <code>photosynthesis</code>, <code>IPR006264</code></p>
+                    <p><strong>Reading a gene page:</strong></p>
+                    <ul>
+                        <li><strong>Genomic region viewer:</strong> the gene (green) and its neighbours; boxes are coding regions, arrows show strand. Click a neighbour to open it.</li>
+                        <li><strong>Genomic location and identifiers:</strong> species, assembly, chromosome, coordinates, strand and external IDs.</li>
+                        <li><strong>Functional annotation:</strong> GO terms, protein domains and best protein matches; click a term to open it at its source.</li>
+                        <li><strong>Gene structure:</strong> one row per transcript; tall boxes are coding sequence, short boxes untranslated parts of exons, lines introns. Hover a box for its coordinates.</li>
+                        <li><strong>Neighbouring genes</strong>, <strong>orthologs</strong> in other assemblies, and <strong>expression</strong> in published RNA-seq studies, either of the gene itself or of its orthologs.</li>
+                        <li><strong>Sequences:</strong> genomic, CDS, protein, upstream and downstream sequence, to copy or download as FASTA.</li>
+                    </ul>
+                    <div class="method">
+                        <div class="mt">About the data</div>
+                        <p>Functional annotation is the annotation released with each assembly. GO term names come from the Gene Ontology, so searching a word also finds genes annotated with GO terms of that name.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="blast" class="help-card">
+                <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><svg class="adb-ico text-amber-500 mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-blast"></use></svg> BLAST</h2></div>
+                <div class="hc-b">
+                    <ol class="list-decimal pl-5 space-y-1">
+                        <li>Paste one or more sequences in FASTA format, or upload a FASTA file.</li>
+                        <li>Choose the program: <strong>blastn</strong> (nucleotide vs nucleotide), <strong>blastp</strong> (protein vs protein), <strong>blastx</strong> (translated nucleotide vs protein), <strong>tblastn</strong> (protein vs translated nucleotide) or <strong>tblastx</strong> (translated vs translated).</li>
+                        <li>Select the databases to search (genomes or proteins of one or more assemblies), the E-value cut-off and other options, then run.</li>
+                    </ol>
+                    <p>The results list the hits for each query with score, E-value, identity and the alignment.</p>
+                    <div class="method">
+                        <div class="mt">About the data</div>
+                        <p>Searches run with NCBI BLAST+ against the genome sequences and the proteins of the annotated assemblies.</p>
+                        {% if pipelines.blast %}<p class="mt-2"><a href="{{ pipelines.blast }}" target="_blank" rel="noopener" class="text-brand-600 hover:underline"><i class="fa-brands fa-github mr-1"></i>Pipeline on GitHub</a></p>{% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <section id="jbrowse" class="help-card">
+                <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><svg class="adb-ico text-teal-600 mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-jbrowse"></use></svg> JBrowse genome browser</h2></div>
+                <div class="hc-b">
+                    <p>Choose an assembly to open it in JBrowse 2 with its gene models. Optionally enter a location such as <code>Chr07A:12900000..12910000</code>.</p>
+                    <ul>
+                        <li>Drag to scroll; zoom with the + / − buttons or by selecting a region on the ruler.</li>
+                        <li>Type a gene ID or location in the search box to jump to it.</li>
+                        <li>Open the track selector to show or hide tracks; click a gene to see its details.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="seqfetch" class="help-card">
+                <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-file-code text-sky-500 mr-1"></i> Sequence fetch</h2></div>
+                <div class="hc-b">
+                    <ul>
+                        <li><strong>By region:</strong> choose an assembly, then enter the chromosome or scaffold name and the start and end positions (1-based).</li>
+                        <li><strong>By gene list:</strong> paste gene IDs (one per line) and choose the genomic span, the CDS or the protein translation.</li>
+                    </ul>
+                    <p>The sequences appear as FASTA, ready to copy or download.</p>
+                </div>
+            </section>
+
+            <section id="synteny" class="help-card">
+                <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><svg class="adb-ico text-pink-500 mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-dotplot"></use></svg> Dotplot &amp; synteny plotter</h2></div>
+                <div class="hc-b">
+                    <p>Choose two assemblies to compare.</p>
+                    <ul>
+                        <li><strong>Dotplot:</strong> each point is a pair of collinear genes, one from each assembly. Diagonal lines are conserved (syntenic) blocks: green runs in the same orientation, red runs are inverted. Breaks and off-diagonal lines show rearrangements.</li>
+                        <li><strong>Synteny plotter:</strong> the chromosomes of the two assemblies are drawn as bars, with ribbons joining syntenic blocks; crossing ribbons show inversions and translocations.</li>
+                        <li>Hover a block for its coordinates and size; click it to highlight it. Use the filters to set the minimum block size or score, and export the plot as an image.</li>
+                    </ul>
+                    <div class="method">
+                        <div class="mt">About the data</div>
+                        <p>Proteins of each pair of assemblies were compared with DIAMOND blastp, and collinear blocks were called with MCScanX (at least 5 gene pairs per block).</p>
+                        {% if pipelines.synteny %}<p class="mt-2"><a href="{{ pipelines.synteny }}" target="_blank" rel="noopener" class="text-brand-600 hover:underline"><i class="fa-brands fa-github mr-1"></i>Pipeline on GitHub</a></p>{% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <section id="orthology" class="help-card">
+                <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-sitemap text-brand-600 mr-1"></i> Gene families &amp; orthologs</h2></div>
+                <div class="hc-b">
+                    <p>A <strong>gene family</strong> (orthogroup) is a set of genes from different genomes that descend from one ancestral gene. <strong>Orthologs</strong> are the corresponding genes in two genomes. They are used by the Pangenome browser, the Gene ID converter, the ortholog list on gene pages, and to show a gene's expression through its orthologs.</p>
+                    <div class="method">
+                        <div class="mt">About the data</div>
+                        <p>Families and orthologs were inferred with OrthoFinder from one protein per gene (the longest isoform) of every annotated assembly. Genes that fit no family are kept as single-gene families.</p>
+                        {% if pipelines.orthofinder %}<p class="mt-2"><a href="{{ pipelines.orthofinder }}" target="_blank" rel="noopener" class="text-brand-600 hover:underline"><i class="fa-brands fa-github mr-1"></i>Pipeline on GitHub</a></p>{% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <section id="pangenome" class="help-card">
+                <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><svg class="adb-ico text-brand-600 mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-pangenome"></use></svg> Pangenome browser</h2></div>
+                <div class="hc-b">
+                    <p>A <strong>pangenome</strong> is the full set of gene families found across a group of genomes. Each family is placed in a class according to how many genomes contain it:</p>
+                    <dl class="cls">
+                        <dt>Core</dt><dd>present in <em>every</em> genome. Usually conserved genes needed by all.</dd>
+                        <dt>Soft-core</dt><dd>present in all genomes but one. This allows for a gene that exists but was missed in one assembly or annotation, so these are often core genes in practice.</dd>
+                        <dt>Shell</dt><dd>present in some genomes (from two up to all but two). Shared by part of the group, such as variable or lineage-specific gene families.</dd>
+                        <dt>Private</dt><dd>present in a single genome, including genes that fit no family. Candidate species- or genotype-specific genes.</dd>
+                    </dl>
+                    <p class="mt-2"><strong>Using the page:</strong></p>
+                    <ul>
+                        <li><strong>By species / By assembly</strong> (top right): count genomes as species (a family is present in a species if any of its assemblies has it) or as individual assemblies, haplotypes included.</li>
+                        <li><strong>Category tiles:</strong> the number of families in each class; click a tile to list its families.</li>
+                        <li><strong>How widely are families shared?</strong> Each bar is the number of families found in exactly that many genomes, coloured by class; hover a bar for its value.</li>
+                        <li><strong>Pan- and core-genome size:</strong> how the total (pan) and fully shared (core) number of families change as genomes are combined. The line is the median over combinations and the band the range. A pan line that keeps rising means each added genome brings new families.</li>
+                        <li><strong>Genes by category:</strong> the share of each genome's genes in each class; open <em>Show as table</em> for exact numbers.</li>
+                        <li><strong>Gene families:</strong> search a gene ID or family ID (e.g. <code>OG0000100</code>), or filter by class. Each row shows a strip with one square per assembly, darker for more genes; hover a square for the assembly. Click a family to list all its genes.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="converter" class="help-card">
+                <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><svg class="adb-ico text-violet-500 mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-converter"></use></svg> Gene ID converter</h2></div>
+                <div class="hc-b">
+                    <p>Paste gene IDs (one per line or separated by commas), choose the source and target assemblies, and convert. Each result lists the corresponding gene(s) in the target, with the relationship:</p>
+                    <ul>
+                        <li><strong>1:1</strong>: one gene in each assembly.</li>
+                        <li><strong>1 to many</strong>: one gene corresponds to several, for example after a gene duplication.</li>
+                        <li><strong>many to many</strong>: several genes on both sides.</li>
+                        <li><strong>No mapping</strong>: the gene's family has no member in the target assembly. <strong>Not found</strong>: the ID is not in the source assembly.</li>
+                    </ul>
+                    <p>Conversions use the orthologs described above.</p>
+                </div>
+            </section>
+
+            <section id="expression" class="help-card">
+                <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><svg class="adb-ico text-rose-500 mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-expression"></use></svg> Expression Atlas</h2></div>
+                <div class="hc-b">
+                    <p>Published RNA-seq studies. Choose a study card to open it:</p>
+                    <ul>
+                        <li><strong>Results:</strong> a heatmap of genes by condition (or by sample). Colours are scaled within each gene, from lowest (light) to highest (dark); switch to absolute colouring or show the values in the cells. Search gene IDs, and sort by variability, highest expression or ID.</li>
+                        <li>Hover a gene for its values; click it to open its <strong>expression profile</strong> with every sample per condition. Where the study's gene IDs come from an older annotation, the matching gene in the current assembly is shown there.</li>
+                        <li><strong>Experiment design:</strong> the samples and their conditions. <strong>About:</strong> the study, its publication and data source. <strong>Downloads:</strong> the original tables.</li>
+                    </ul>
+                    <div class="method">
+                        <div class="mt">About the data</div>
+                        <p>Values and gene IDs are the authors' published tables. Study gene IDs from older annotations were linked to the current assembly by reciprocal best protein matches (DIAMOND blastp): <strong>1:1</strong> matches are each other's best match over most of both proteins; <strong>partial</strong> matches cover only part of the current gene, e.g. a gene that was split in the older annotation.</p>
+                        {% if pipelines.expression_mapping %}<p class="mt-2"><a href="{{ pipelines.expression_mapping }}" target="_blank" rel="noopener" class="text-brand-600 hover:underline"><i class="fa-brands fa-github mr-1"></i>Pipeline on GitHub</a></p>{% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <section id="coexpression" class="help-card">
+                <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-circle-nodes text-indigo-500 mr-1"></i> Co-expression</h2></div>
+                <div class="hc-b">
+                    <p>Enter a gene ID (the study's own ID or the database gene it is linked to), choose a study and the number of genes to show. Example: <code>AmaPaChr07Ag123060</code>.</p>
+                    <ul>
+                        <li>The <strong>heatmap</strong> shows the query gene and its most co-expressed genes across the study's conditions; hover a cell for its value.</li>
+                        <li>The <strong>table</strong> ranks genes by PCC (Pearson correlation, −1 to 1; values near 1 mean the two genes rise and fall together) with a p-value. Click a study gene ID to make it the new query.</li>
+                    </ul>
+                    <div class="method">
+                        <div class="mt">About the data</div>
+                        <p>Correlations are calculated by AmaranthusDB from the study's published values (log-transformed, after scaling raw counts to counts per million), using studies with enough samples for reliable correlations.</p>
+                        {% if pipelines.coexpression %}<p class="mt-2"><a href="{{ pipelines.coexpression }}" target="_blank" rel="noopener" class="text-brand-600 hover:underline"><i class="fa-brands fa-github mr-1"></i>Pipeline on GitHub</a></p>{% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <section id="pathway" class="help-card">
+                <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><svg class="adb-ico text-brand-600 mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-pathway"></use></svg> Pathway search</h2></div>
+                <div class="hc-b">
+                    <p>Find genes by KEGG or GO term, InterPro or PANTHER family, or protein name, optionally for one species. Each result shows the gene, its assembly, the annotation that matched (source, ID and name) and its description.</p>
+                    <p>Examples: <code>photosynthesis</code>, <code>GO:0015979</code>, <code>IPR006264</code></p>
+                </div>
+            </section>
+
+            <section id="qtl" class="help-card">
+                <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><svg class="adb-ico text-rose-500 mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-qtl"></use></svg> QTL browser &amp; linkage maps</h2></div>
+                <div class="hc-b">
+                    <p>Curated loci from <a href="https://github.com/ank-man/AmaranthQTLdb" target="_blank" rel="noopener" class="text-brand-600 hover:underline">AmaranthQTLdb</a>: mapped QTL, GWAS, bulk-segregant analysis, sex-linked and resistance loci.</p>
+                    <ul>
+                        <li>Search by name, trait or gene, and filter by species, assembly, trait category and record type; the <em>By category</em> list filters with one click.</li>
+                        <li>Open a record for its interval, markers and source publication; export the results as CSV or BED.</li>
+                        <li><strong>Linkage maps</strong> show the published maps with QTL positions.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="germplasm" class="help-card">
+                <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-earth-americas text-sky-500 mr-1"></i> Germplasm &amp; population diversity</h2></div>
+                <div class="hc-b">
+                    <p><strong>Germplasm passport:</strong> search and filter accessions from gene banks and published diversity studies, with species, origin and collection details; open an accession for its full record.</p>
+                    <p><strong>Population diversity:</strong> choose populations and a statistic (nucleotide diversity, Tajima's D, Watterson's theta, F<sub>ST</sub>, selection sweeps) and a region to plot published diversity tracks of grain amaranths and their wild relatives, or open them in the genome browser.</p>
+                </div>
+            </section>
+
+            <section id="downloads" class="help-card">
+                <div class="hc-h"><h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-download text-gray-500 mr-1"></i> Downloads &amp; account</h2></div>
+                <div class="hc-b">
+                    <p><strong>Downloads</strong> lists the genome, gene model (GFF3), protein and CDS files of each assembly. Download a file directly, or add several to the <strong>Download Cart</strong> (cart icon, top right) and collect them in one place.</p>
+                    <p>An account (<strong>Sign Up</strong> / <strong>Login</strong>, top right) is optional; every page and download works without one.</p>
+                </div>
+            </section>
+
+            <div class="border border-green-200 bg-green-50 rounded px-4 py-3 text-xs text-green-800">
+                Questions about data, methods or a technical issue? See the <a href="{% url 'contact' %}" class="font-semibold underline">contact page</a>, or email <a href="mailto:kaur23@illinois.edu?cc=tranel@illinois.edu&amp;subject=AmaranthusDB%20question" class="font-semibold underline">the AmaranthusDB team</a>.
+            </div>
+        </div>
+        <div class="space-y-4">
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden lg:sticky lg:top-20">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5"><h3 class="text-xs font-semibold text-gray-600">On this page</h3></div>
+                <nav class="p-4 text-xs text-gray-600 space-y-1.5">
+                    <a href="#data" class="block hover:text-green-700">Species &amp; assemblies</a>
+                    <a href="#genes" class="block hover:text-green-700">Gene search &amp; gene pages</a>
+                    <a href="#blast" class="block hover:text-green-700">BLAST</a>
+                    <a href="#jbrowse" class="block hover:text-green-700">JBrowse</a>
+                    <a href="#seqfetch" class="block hover:text-green-700">Sequence fetch</a>
+                    <a href="#synteny" class="block hover:text-green-700">Dotplot &amp; synteny</a>
+                    <a href="#orthology" class="block hover:text-green-700">Gene families &amp; orthologs</a>
+                    <a href="#pangenome" class="block hover:text-green-700">Pangenome browser</a>
+                    <a href="#converter" class="block hover:text-green-700">Gene ID converter</a>
+                    <a href="#expression" class="block hover:text-green-700">Expression Atlas</a>
+                    <a href="#coexpression" class="block hover:text-green-700">Co-expression</a>
+                    <a href="#pathway" class="block hover:text-green-700">Pathway search</a>
+                    <a href="#qtl" class="block hover:text-green-700">QTL &amp; linkage maps</a>
+                    <a href="#germplasm" class="block hover:text-green-700">Germplasm &amp; diversity</a>
+                    <a href="#downloads" class="block hover:text-green-700">Downloads &amp; account</a>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

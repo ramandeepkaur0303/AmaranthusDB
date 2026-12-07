@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}News — AmaranthusDB{% endblock %}
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4">
+        <div class="page-title-bar px-4 py-3"><h1 class="text-white font-bold text-sm"><i class="fa-solid fa-newspaper mr-2" style="color:#6dc99a;"></i>Database Updates</h1></div>
+        <div class="p-4 text-xs text-gray-600">New data and tools in AmaranthusDB, newest first.</div>
+    </div>
+    {% for item in news_items %}
+    <div class="bg-white border border-gray-200 rounded-xl p-5 mb-3">
+        <div class="flex items-baseline justify-between gap-3 mb-1">
+            <h3 class="font-bold">{% if item.url_name %}<a href="{% url item.url_name %}" class="hover:text-brand-700">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</h3>
+            {% if item.date %}<span class="text-xs text-gray-400 whitespace-nowrap">{{ item.date }}</span>{% endif %}
+        </div>
+        <p class="text-sm text-gray-600">{{ item.summary }}</p>
+    </div>
+    {% empty %}
+    <div class="bg-white border border-gray-200 rounded-xl p-8 text-center">
+        <i class="fa-solid fa-newspaper text-4xl text-gray-300 mb-3"></i>
+        <p class="text-gray-500 text-sm">No database updates are listed yet.</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="{% static 'img/AmaranthGDB_icon.png' %}">
+    <title>{% block title %}AmaranthusDB{% endblock %}</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 50:'#f0f9f4', 100:'#d1f0df', 200:'#a6e0c1', 300:'#6dc99a', 400:'#3baa72', 500:'#1e8a56', 600:'#166f45', 700:'#125a39', 800:'#0f482f', 900:'#0b3a26' },
+                        slate: { 750:'#293548' }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* Custom AmaranthusDB tool icons (static/img/amaranthusdb-icons.svg), sized like the text icons around them. */
+        svg.adb-ico { width: 1.35em; height: 1.35em; vertical-align: -0.3em; display: inline-block; overflow: visible; }
+        /* One title box for every main page: dark green bar, white title. */
+        .page-title-bar { background: linear-gradient(135deg, #0a1f14, #1a4a2e) !important; color: #fff; }
+        .page-title-bar h1 { color: #fff !important; font-size: 18px !important; line-height: 1.4 !important; }
+        .page-title-bar p, .page-title-bar .pt-sub { color: rgba(255,255,255,.68) !important; }
+        .page-title-bar [class*="text-gray-"], .page-title-bar [class*="text-zinc-"], .page-title-bar [class*="text-slate-"] { color: rgba(255,255,255,.68) !important; }
+        .page-title-bar a { color: #a7e3c0; }
+        .page-title-bar .text-brand-600, .page-title-bar .text-brand-500, .page-title-bar .text-brand-700,
+        .page-title-bar .text-green-600, .page-title-bar .text-green-700, .page-title-bar .text-teal-700 { color: #6dc99a !important; }
+        .page-title-bar select, .page-title-bar input { color: #1f2937 !important; }
+        /* Title icons: one soft green on the dark bar, whatever colour the icon has elsewhere. */
+        .page-title-bar { --adb-chrom: #6dc99a; --adb-direct: #6dc99a; --adb-inverted: #a7e3c0; }
+        .page-title-bar h1 i[class*="fa-"], .page-title-bar h1 svg.adb-ico { color: #6dc99a !important; }
+    </style>
+
+    <style>
+        body { font-family:'Inter',ui-sans-serif,system-ui,sans-serif; background:#f7f9fb; color:#1f2937; -webkit-font-smoothing:antialiased; }
+        /* Font style and size only (WheatQTLdb V3.0 fonts): Inter for text, Source Serif 4 for page titles.
+           Small text is enlarged slightly for readability; colours and layout are unchanged. */
+        main h1 { font-family:'Source Serif 4',Georgia,Cambria,serif; letter-spacing:-.01em; }
+        /* One page width for the whole site (was 1280px for most pages, 1536px for the Expression Atlas) */
+        .max-w-screen-xl, .max-w-screen-2xl { max-width:1400px !important; }
+        .text-sm { font-size:15px; line-height:1.5; }
+        .text-xs { font-size:14px; line-height:1.45; }
+        .text-\[11px\] { font-size:13px; }
+        .text-\[10px\] { font-size:12px; }
+        .text-\[9px\] { font-size:11px; }
+        /* Page content one step larger (header, footer and the Expression Atlas keep the sizes above) */
+        main { font-size:16px; }
+        main .text-sm:not(.ea *) { font-size:16px; line-height:1.5; }
+        main .text-xs:not(.ea *) { font-size:15px; line-height:1.45; }
+        main .text-\[11px\]:not(.ea *) { font-size:14px; }
+        main .text-\[10px\]:not(.ea *) { font-size:13px; }
+        main .text-\[9px\]:not(.ea *) { font-size:12px; }
+        /* One font everywhere: every element with letters or numbers uses Inter (page titles use Source Serif 4).
+           Font Awesome icons are excluded so they keep their icon font. */
+        *:not(i):not(.fa):not([class*="fa-"]) { font-family:'Inter',ui-sans-serif,system-ui,sans-serif !important; }
+        /* page titles stay in Source Serif 4 (selectors made more specific than the rule above) */
+        main h1:not(._):not(._), main h1 *:not(i):not(._):not([class*="fa-"]), .serif:not(._):not(._), .font-serif:not(._):not(._) { font-family:'Source Serif 4',Georgia,Cambria,serif !important; }
+        code, pre, .font-mono, [class*="font-mono"] { font-variant-numeric:tabular-nums; }
+        .dropdown-menu { min-width:240px; display:none; }
+        .dropdown.open .dropdown-menu { display:block; }
+        .dropdown-menu { border-radius:8px; box-shadow:0 12px 30px rgba(15,23,42,.14); }
+        .dropdown-menu a { display:flex; align-items:center; gap:9px; padding:9px 15px; font-size:15px; color:#374151; border-radius:5px; margin:1px 4px; transition:background .15s,color .15s; text-decoration:none; }
+        .dropdown-menu a:hover { background:#eff6ff; color:#1d4ed8; }
+        .dropdown-menu a i { width:18px; text-align:center; font-size:12px; }
+        .dropdown-menu hr { margin:4px 8px; border-color:#f1f5f9; }
+        .nav-link { padding:0 13px; font-size:15px; font-weight:500; color:rgba(255,255,255,.76); text-decoration:none; line-height:58px; display:inline-block; border-radius:5px; transition:color .15s,background .15s; }
+        .nav-link:hover { color:#fff; background:rgba(255,255,255,.1); }
+        @keyframes fadeInUp { from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)} }
+        @keyframes dropIn { from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)} }
+        .dropdown-menu { animation:dropIn .15s ease-out; }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-50 flex flex-col min-h-screen text-sm text-gray-800">
+
+    <!-- Navbar -->
+    <nav style="background:#12352a;border-bottom:1px solid rgba(255,255,255,.12);" class="shadow-sm sticky top-0 z-50">
+        <div class="max-w-screen-xl mx-auto px-4 flex items-center h-[58px]">
+            <a href="/" class="text-white font-extrabold text-[19px] mr-6 flex items-center whitespace-nowrap tracking-tight">
+                <img src="{% static 'img/AmaranthGDB_icon.png' %}" alt="AmaranthusDB" style="height:36px;width:36px;object-fit:contain;margin-right:9px;">
+                Amaranthus<span class="font-normal opacity-70">DB</span>
+            </a>
+
+            <div class="hidden md:flex items-center flex-1 h-full">
+                <a href="/" class="nav-link">Home</a>
+
+                <div class="relative dropdown h-full">
+                    <button class="nav-link h-full flex items-center dropdown-toggle">Browse <i class="fa-solid fa-caret-down ml-1 text-[10px] opacity-60"></i></button>
+                    <div class="dropdown-menu absolute left-0 top-full bg-white shadow-xl border border-gray-200 rounded-lg z-50 py-1">
+                        <a href="{% url 'genome:species_list' %}"><svg class="adb-ico text-brand-600" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-species"></use></svg> Species</a>
+                        <a href="{% url 'genome:gene_search' %}"><i class="fa-solid fa-dna text-brand-600"></i> Genes</a>
+                        <a href="{% url 'genome:pangenome_browser' %}"><svg class="adb-ico text-brand-600" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-pangenome"></use></svg> Pangenome</a>
+                        <a href="{% url 'genome:qtl_gwas' %}"><svg class="adb-ico text-rose-500" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-qtl"></use></svg> QTL Browser</a>
+                        <a href="{% url 'genome:passport_viewer' %}"><i class="fa-solid fa-earth-americas text-teal-500"></i> Germplasm Passport</a>
+                        <hr>
+                        <a href="{% url 'genome:downloads' %}"><i class="fa-solid fa-download text-gray-400"></i> Downloads</a>
+                        <a href="{% url 'genome:statistics' %}"><i class="fa-solid fa-chart-bar text-gray-400"></i> Statistics</a>
+                    </div>
+                </div>
+
+                <div class="relative dropdown h-full">
+                    <button class="nav-link h-full flex items-center dropdown-toggle">Tools <i class="fa-solid fa-caret-down ml-1 text-[10px] opacity-60"></i></button>
+                    <div class="dropdown-menu absolute left-0 top-full bg-white shadow-xl border border-gray-200 rounded-lg z-50 py-1">
+                        <a href="{% url 'genome:blast' %}"><svg class="adb-ico text-amber-500" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-blast"></use></svg> BLAST</a>
+                        <a href="{% url 'genome:jbrowse' %}"><svg class="adb-ico text-teal-500" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-jbrowse"></use></svg> JBrowse</a>
+                        <a href="{% url 'genome:sequence_fetch' %}"><i class="fa-solid fa-file-code text-sky-500"></i> Sequence Fetch</a>
+                        <a href="{% url 'genome:gene_id_converter' %}"><svg class="adb-ico text-violet-500" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-converter"></use></svg> Gene ID Converter</a>
+                        <hr>
+                        <a href="{% url 'genome:dotplot' %}"><svg class="adb-ico text-pink-500" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-dotplot"></use></svg> Dotplot <span class="ml-auto text-[10px] text-gray-400">PGDD 2.0</span></a>
+                        <a href="{% url 'genome:synteny_viewer' %}"><svg class="adb-ico text-cyan-500" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-synteny"></use></svg> Synteny Plotter <span class="ml-auto text-[10px] text-gray-400">PGDD 2.0</span></a>
+                    </div>
+                </div>
+
+                <div class="relative dropdown h-full">
+                    <button class="nav-link h-full flex items-center dropdown-toggle">Analysis <i class="fa-solid fa-caret-down ml-1 text-[10px] opacity-60"></i></button>
+                    <div class="dropdown-menu absolute left-0 top-full bg-white shadow-xl border border-gray-200 rounded-lg z-50 py-1">
+                        <a href="{% url 'genome:pathway_search' %}"><svg class="adb-ico text-brand-600" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-pathway"></use></svg> Pathway Search</a>
+                        <a href="{% url 'genome:expression_viewer' %}"><svg class="adb-ico text-rose-500" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-expression"></use></svg> Gene Expression</a>
+                        <a href="{% url 'genome:coexpression' %}"><i class="fa-solid fa-circle-nodes text-indigo-500"></i> Co-expression</a>
+                        <a href="{% url 'genome:variation_browser' %}"><svg class="adb-ico text-orange-500" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-popdiv"></use></svg> Population Diversity</a>
+                    </div>
+                </div>
+
+                <div class="relative dropdown h-full">
+                    <button class="nav-link h-full flex items-center dropdown-toggle">Community <i class="fa-solid fa-caret-down ml-1 text-[10px] opacity-60"></i></button>
+                    <div class="dropdown-menu absolute left-0 top-full bg-white shadow-xl border border-gray-200 rounded-lg z-50 py-1">
+                        <a href="{% url 'news_list' %}"><i class="fa-solid fa-newspaper text-brand-600"></i> News</a>
+                        <a href="{% url 'contribute' %}"><i class="fa-solid fa-handshake-angle text-teal-500"></i> Contribute</a>
+                        <a href="{% url 'cart_view' %}"><i class="fa-solid fa-cart-shopping text-amber-500"></i> Download Cart</a>
+                        <hr>
+                        <a href="{% url 'about' %}"><i class="fa-solid fa-circle-info text-gray-400"></i> About</a>
+                        <a href="{% url 'contact' %}"><i class="fa-solid fa-envelope text-gray-400"></i> Contact</a>
+                        <a href="{% url 'help' %}"><i class="fa-solid fa-circle-question text-gray-400"></i> Help</a>
+                    </div>
+                </div>
+
+                <a href="{% url 'about' %}" class="nav-link">About</a>
+                <a href="{% url 'help' %}" class="nav-link">Help</a>
+            </div>
+
+            <!-- Right side -->
+            <div class="hidden md:flex items-center ml-auto space-x-1">
+                <a href="{% url 'cart_view' %}" class="relative text-gray-400 hover:text-white px-2 py-1 transition" title="Download Cart" id="navCartBtn">
+                    <i class="fa-solid fa-cart-shopping text-base"></i>
+                    <span id="navCartBadge" class="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center" style="display:none;">0</span>
+                </a>
+                {% if user.is_authenticated %}
+                {% if user.is_staff %}
+                <a href="{% url 'admin_dashboard' %}" class="text-xs text-amber-400 hover:text-amber-300 px-2 py-1 transition" title="Admin Dashboard"><i class="fa-solid fa-gauge-high mr-1"></i>Dashboard</a>
+                {% endif %}
+                <a href="{% url 'user_profile' %}" class="text-xs text-gray-400 hover:text-white px-2 py-1 transition"><i class="fa-solid fa-user mr-1"></i>{{ user.username }}</a>
+                <a href="{% url 'logout' %}" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded border border-gray-600 hover:border-gray-400 transition">Logout</a>
+                {% else %}
+                <button onclick="openModal('loginModal')" class="text-xs text-gray-300 hover:text-white px-2.5 py-1 transition cursor-pointer bg-transparent border-0"><i class="fa-solid fa-right-to-bracket mr-1"></i>Login</button>
+                <button onclick="openModal('signupModal')" class="text-xs text-white bg-brand-600 hover:bg-brand-500 px-2.5 py-1 rounded transition cursor-pointer border-0"><i class="fa-solid fa-user-plus mr-1"></i>Sign Up</button>
+                {% endif %}
+            </div>
+
+            <!-- Mobile toggle -->
+            <div class="md:hidden ml-auto">
+                <button id="mobile-menu-btn" class="text-white text-lg p-1"><i class="fa-solid fa-bars"></i></button>
+            </div>
+        </div>
+
+        <!-- Mobile menu -->
+        <div id="mobile-menu" class="hidden md:hidden px-4 pb-3 text-sm" style="background:rgba(0,0,0,.15);">
+            <a href="/" class="block py-1.5 text-white">Home</a>
+            <div class="text-brand-400 text-xs font-semibold mt-2 mb-1">Browse</div>
+            <a href="{% url 'genome:species_list' %}" class="block py-1 text-gray-300 pl-3">Species</a>
+            <a href="{% url 'genome:gene_search' %}" class="block py-1 text-gray-300 pl-3">Genes</a>
+            <a href="{% url 'genome:pangenome_browser' %}" class="block py-1 text-gray-300 pl-3">Pangenome</a>
+            <a href="{% url 'genome:qtl_gwas' %}" class="block py-1 text-gray-300 pl-3">QTL Browser</a>
+            <a href="{% url 'genome:passport_viewer' %}" class="block py-1 text-gray-300 pl-3">Germplasm Passport</a>
+            <a href="{% url 'genome:downloads' %}" class="block py-1 text-gray-300 pl-3">Downloads</a>
+            <a href="{% url 'genome:statistics' %}" class="block py-1 text-gray-300 pl-3">Statistics</a>
+            <div class="text-brand-400 text-xs font-semibold mt-2 mb-1">Tools</div>
+            <a href="{% url 'genome:blast' %}" class="block py-1 text-gray-300 pl-3">BLAST</a>
+            <a href="{% url 'genome:jbrowse' %}" class="block py-1 text-gray-300 pl-3">JBrowse</a>
+            <a href="{% url 'genome:sequence_fetch' %}" class="block py-1 text-gray-300 pl-3">Sequence Fetch</a>
+            <a href="{% url 'genome:gene_id_converter' %}" class="block py-1 text-gray-300 pl-3">Gene ID Converter</a>
+            <a href="{% url 'genome:dotplot' %}" class="block py-1 text-gray-300 pl-3">Dotplot</a>
+            <a href="{% url 'genome:synteny_viewer' %}" class="block py-1 text-gray-300 pl-3">Synteny Plotter</a>
+            <div class="text-brand-400 text-xs font-semibold mt-2 mb-1">Analysis</div>
+            <a href="{% url 'genome:pathway_search' %}" class="block py-1 text-gray-300 pl-3">Pathway Search</a>
+            <a href="{% url 'genome:expression_viewer' %}" class="block py-1 text-gray-300 pl-3">Gene Expression</a>
+            <a href="{% url 'genome:coexpression' %}" class="block py-1 text-gray-300 pl-3">Co-expression</a>
+            <a href="{% url 'genome:variation_browser' %}" class="block py-1 text-gray-300 pl-3">Population Diversity</a>
+            <div class="text-brand-400 text-xs font-semibold mt-2 mb-1">Community</div>
+            <a href="{% url 'news_list' %}" class="block py-1 text-gray-300 pl-3">News</a>
+            <a href="{% url 'contribute' %}" class="block py-1 text-gray-300 pl-3">Contribute</a>
+            <a href="{% url 'cart_view' %}" class="block py-1 text-gray-300 pl-3">Download Cart</a>
+            <div class="border-t border-white/10 mt-2 pt-2 flex gap-3">
+                {% if user.is_authenticated %}
+                {% if user.is_staff %}<a href="{% url 'admin_dashboard' %}" class="text-amber-400 text-xs"><i class="fa-solid fa-gauge-high mr-1"></i>Dashboard</a>{% endif %}
+                <a href="{% url 'user_profile' %}" class="text-gray-400 text-xs"><i class="fa-solid fa-user mr-1"></i>Profile</a>
+                <a href="{% url 'logout' %}" class="text-gray-400 text-xs">Logout ({{ user.username }})</a>
+                {% else %}
+                <button onclick="openModal('loginModal')" class="text-gray-300 text-xs bg-transparent border-0 cursor-pointer"><i class="fa-solid fa-right-to-bracket mr-1"></i>Login</button>
+                <button onclick="openModal('signupModal')" class="text-brand-400 text-xs font-semibold bg-transparent border-0 cursor-pointer"><i class="fa-solid fa-user-plus mr-1"></i>Sign Up</button>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main content -->
+    <main class="flex-grow">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer style="background:#12352a;" class="text-gray-400 mt-auto border-t border-black/10">
+        <div class="max-w-screen-xl mx-auto px-4 py-8">
+            <div class="flex flex-col md:flex-row md:justify-between gap-8 text-sm">
+                <div class="md:max-w-xs">
+                    <div class="flex items-center text-white font-semibold text-base mb-2">
+                        <img src="{% static 'img/AmaranthGDB_icon.png' %}" alt="AmaranthusDB" style="height:32px;width:32px;object-fit:contain;margin-right:8px;">
+                        AmaranthusDB
+                    </div>
+                    <p class="leading-relaxed text-gray-500">Whole-genome database for <em>Amaranthus</em>. Assemblies, annotations, comparative genomics &amp; analysis tools.</p>
+                </div>
+                <div>
+                    <div class="text-gray-300 font-semibold mb-2">Browse</div>
+                    <ul class="space-y-1 text-gray-500">
+                        <li><a href="{% url 'genome:species_list' %}" class="hover:text-green-300">Species</a></li>
+                        <li><a href="{% url 'genome:gene_search' %}" class="hover:text-green-300">Gene Search</a></li>
+                        <li><a href="{% url 'genome:pangenome_browser' %}" class="hover:text-green-300">Pangenome</a></li>
+                        <li><a href="{% url 'genome:qtl_gwas' %}" class="hover:text-green-300">QTL Browser</a></li>
+                        <li><a href="{% url 'genome:passport_viewer' %}" class="hover:text-green-300">Germplasm Passport</a></li>
+                        <li><a href="{% url 'genome:downloads' %}" class="hover:text-green-300">Downloads</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <div class="text-gray-300 font-semibold mb-2">Tools</div>
+                    <ul class="space-y-1 text-gray-500">
+                        <li><a href="{% url 'genome:blast' %}" class="hover:text-green-300">BLAST</a></li>
+                        <li><a href="{% url 'genome:jbrowse' %}" class="hover:text-green-300">JBrowse</a></li>
+                        <li><a href="{% url 'genome:sequence_fetch' %}" class="hover:text-green-300">Sequence Fetch</a></li>
+                        <li><a href="{% url 'genome:gene_id_converter' %}" class="hover:text-green-300">Gene ID Converter</a></li>
+                        <li><a href="{% url 'genome:dotplot' %}" class="hover:text-green-300">Dotplot Viewer</a></li>
+                        <li><a href="{% url 'genome:synteny_viewer' %}" class="hover:text-green-300">Synteny Plotter</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <div class="text-gray-300 font-semibold mb-2">Analysis</div>
+                    <ul class="space-y-1 text-gray-500">
+                        <li><a href="{% url 'genome:expression_viewer' %}" class="hover:text-green-300">Expression Atlas</a></li>
+                        <li><a href="{% url 'genome:coexpression' %}" class="hover:text-green-300">Co-expression</a></li>
+                        <li><a href="{% url 'genome:pathway_search' %}" class="hover:text-green-300">Pathway Search</a></li>
+                        <li><a href="{% url 'genome:variation_browser' %}" class="hover:text-green-300">Population Diversity</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <div class="text-gray-300 font-semibold mb-2">Support</div>
+                    <ul class="space-y-1 text-gray-500">
+                        <li><a href="{% url 'about' %}" class="hover:text-green-300">About</a></li>
+                        <li><a href="{% url 'contact' %}" class="hover:text-green-300">Contact</a></li>
+                        <li><a href="{% url 'help' %}" class="hover:text-green-300">Help</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="mt-6 pt-4 border-t border-white/10 text-sm text-gray-600 text-center">
+                &copy; 2026 AmaranthusDB &mdash; An integrated genomic resource for comparative genomics in <em>Amaranthus</em> &bull; Powered by Django
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===== PAGE LOADER ===== -->
+    <div id="adb-page-loader" style="position:fixed;inset:0;z-index:9999;background:rgba(240,249,244,.93);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1rem;transition:opacity .4s ease,visibility .4s ease;">
+        <div style="position:relative;width:96px;height:96px;">
+            <div class="adb-ring"></div>
+            <div class="adb-ring2"></div>
+            <div class="adb-logo-circle">
+                <img src="{% static 'img/AmaranthGDB_icon.png' %}" alt="AmaranthusDB" style="object-fit:contain;padding:6px;">
+            </div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+            <span class="adb-dot"></span>
+            <span class="adb-dot" style="animation-delay:.18s;background:#6dc99a;"></span>
+            <span class="adb-dot" style="animation-delay:.36s;background:#a6e0c1;"></span>
+        </div>
+        <div class="adb-buzz" id="adb-loader-msg">&#127807; Searching the amaranth genome&hellip;</div>
+        <div style="font-size:.68rem;color:#166f45;opacity:.7;">Fetching genomic data, please wait</div>
+    </div>
+    <style>
+        @keyframes adb-spin { to { transform:rotate(360deg); } }
+        @keyframes adb-bob { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-4px) scale(1.04)} }
+        @keyframes adb-dot-b { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-6px)} }
+        @keyframes adb-fade { 0%,100%{opacity:.6} 50%{opacity:1} }
+        #adb-page-loader.hide { opacity:0;visibility:hidden;pointer-events:none; }
+        .adb-ring { position:absolute;inset:0;border-radius:50%;border:4px solid #a6e0c1;border-top-color:#1e8a56;border-right-color:#3baa72;animation:adb-spin 1s cubic-bezier(.6,0,.4,1) infinite; }
+        .adb-ring2 { position:absolute;inset:6px;border-radius:50%;border:2.5px solid transparent;border-bottom-color:#6dc99a;animation:adb-spin 1.4s cubic-bezier(.6,0,.4,1) infinite reverse; }
+        .adb-logo-circle { position:absolute;inset:14px;border-radius:50%;background:#fff;border:2px solid #a6e0c1;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 2px 12px rgba(30,138,86,.18);animation:adb-bob 1.8s ease-in-out infinite; }
+        .adb-logo-circle img { width:100%;height:100%;object-fit:cover;border-radius:50%; }
+        .adb-dot { width:7px;height:7px;border-radius:50%;background:#3baa72;display:inline-block;animation:adb-dot-b .9s ease-in-out infinite; }
+        .adb-buzz { font-size:.8rem;font-weight:700;color:#125a39;letter-spacing:.04em;animation:adb-fade 2.4s ease-in-out infinite; }
+    </style>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var loader = document.getElementById('adb-page-loader');
+        if (loader) { loader.classList.add('hide'); setTimeout(function(){ loader.style.display='none'; }, 400); }
+        var msgs = ['&#127807; Searching the amaranth genome\u2026','&#129516; Scanning chromosomes\u2026','&#127807; Loading gene models\u2026','&#129516; Fetching annotations\u2026'];
+        var idx = 0, el = document.getElementById('adb-loader-msg');
+        setInterval(function(){ idx=(idx+1)%msgs.length; if(el) el.innerHTML=msgs[idx]; }, 2200);
+        document.querySelectorAll('a[href^="/"]').forEach(function(a) {
+            if (a.getAttribute('target')==='_blank' || a.getAttribute('download')) return;
+            a.addEventListener('click', function(e) {
+                var href = this.getAttribute('href');
+                if (!href || href==='#' || href.startsWith('#') || href.startsWith('javascript:')) return;
+                e.preventDefault();
+                var ldr = document.getElementById('adb-page-loader');
+                if (ldr) { ldr.style.display=''; ldr.classList.remove('hide'); }
+                setTimeout(function(){ window.location.href = href; }, 180);
+            });
+        });
+    });
+    </script>
+
+    <script>
+        document.getElementById('mobile-menu-btn').addEventListener('click', function() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        });
+        document.querySelectorAll('.dropdown-toggle').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                var dd = this.closest('.dropdown');
+                var wasOpen = dd.classList.contains('open');
+                document.querySelectorAll('.dropdown.open').forEach(function(d) { d.classList.remove('open'); });
+                if (!wasOpen) dd.classList.add('open');
+            });
+        });
+        document.addEventListener('click', function() {
+            document.querySelectorAll('.dropdown.open').forEach(function(d) { d.classList.remove('open'); });
+        });
+        document.querySelectorAll('.dropdown').forEach(function(dd) {
+            dd.addEventListener('mouseenter', function() { this.classList.add('open'); });
+            dd.addEventListener('mouseleave', function() { this.classList.remove('open'); });
+        });
+    </script>
+
+    {% if not user.is_authenticated %}
+    <div id="loginModal" class="fixed inset-0 z-[100] hidden items-center justify-center">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModal('loginModal')"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden animate-[fadeInUp_.3s_ease-out]">
+            <div style="background:linear-gradient(135deg,#0b3a26,#166f45);" class="px-6 py-4 flex items-center justify-between">
+                <h2 class="text-white font-semibold text-sm"><i class="fa-solid fa-right-to-bracket mr-2 text-green-400"></i>Login to AmaranthusDB</h2>
+                <button onclick="closeModal('loginModal')" class="text-gray-400 hover:text-white text-lg bg-transparent border-0 cursor-pointer">&times;</button>
+            </div>
+            <form id="loginForm" class="p-6 space-y-4">
+                <div id="loginError" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2 rounded-lg"></div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Username</label>
+                    <input type="text" name="username" required class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-400 focus:border-brand-400 focus:outline-none" placeholder="Enter your username">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Password</label>
+                    <input type="password" name="password" required class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-400 focus:border-brand-400 focus:outline-none" placeholder="Enter your password">
+                </div>
+                <button type="submit" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm py-2.5 rounded-lg transition">
+                    <i class="fa-solid fa-right-to-bracket mr-1"></i> Login
+                </button>
+                <p class="text-center text-xs text-gray-500">Don't have an account? <button type="button" onclick="closeModal('loginModal');openModal('signupModal')" class="text-brand-600 hover:underline font-medium bg-transparent border-0 cursor-pointer">Sign up</button></p>
+            </form>
+        </div>
+    </div>
+
+    <div id="signupModal" class="fixed inset-0 z-[100] hidden items-center justify-center">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModal('signupModal')"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden animate-[fadeInUp_.3s_ease-out]">
+            <div style="background:linear-gradient(135deg,#0b3a26,#166f45);" class="px-6 py-4 flex items-center justify-between">
+                <h2 class="text-white font-semibold text-sm"><i class="fa-solid fa-user-plus mr-2 text-green-400"></i>Create Account</h2>
+                <button onclick="closeModal('signupModal')" class="text-gray-400 hover:text-white text-lg bg-transparent border-0 cursor-pointer">&times;</button>
+            </div>
+            <form id="signupForm" class="p-6 space-y-4">
+                <div id="signupErrors" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2 rounded-lg"></div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Username</label>
+                    <input type="text" name="username" required class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-400 focus:border-brand-400 focus:outline-none" placeholder="Choose a username">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Password</label>
+                    <input type="password" name="password1" required class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-400 focus:border-brand-400 focus:outline-none" placeholder="At least 8 characters">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Confirm Password</label>
+                    <input type="password" name="password2" required class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-400 focus:border-brand-400 focus:outline-none" placeholder="Re-enter password">
+                </div>
+                <button type="submit" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm py-2.5 rounded-lg transition">
+                    <i class="fa-solid fa-user-plus mr-1"></i> Create Account
+                </button>
+                <p class="text-center text-xs text-gray-500">Already have an account? <button type="button" onclick="closeModal('signupModal');openModal('loginModal')" class="text-brand-600 hover:underline font-medium bg-transparent border-0 cursor-pointer">Login</button></p>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    function openModal(id) { var m = document.getElementById(id); if (!m) return; m.classList.remove('hidden'); m.style.display = 'flex'; }
+    function closeModal(id) { var m = document.getElementById(id); if (!m) return; m.classList.add('hidden'); m.style.display = ''; }
+    </script>
+
+    <script>
+    /* Italicise species names (binomial nomenclature) in page text, including text loaded from the database.
+       Skips code/IDs/form fields; underscores (e.g. Amaranthus_palmeri.hap1) are never matched. */
+    (function () {
+        var EPITHETS = 'acanthochiton|arenicola|blitum|caudatus|cruentus|dubius|floridanus|hybridus|hypochondriacus|palmeri|powellii|quitensis|retroflexus|rudis|spinosus|tricolor|tuberculatus|viridis|albus|graecizans';
+        var SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|CODE|PRE|I|EM|SVG|CANVAS|IFRAME|NOSCRIPT)$/;
+        var reGenus = new RegExp('\\b(Amaranthus)(?:\\s+(' + EPITHETS + ')\\b(?:\\s+(subsp\\.|var\\.)\\s+([a-z]{3,})\\b)?)?(?![_\\w])', 'g');
+        var reAbbr = new RegExp('\\bA\\.\\s?(' + EPITHETS + ')\\b(?:\\s+(subsp\\.|var\\.)\\s+([a-z]{3,})\\b)?(?![_\\w])', 'g');
+        var reBracket = /\[([A-Z][a-z]+ [a-z]{3,})((?: (?:subsp\.|var\.) [a-z]{3,})?)\]/g;
+        function wrap(text) {
+            var out = text.replace(reGenus, function (m, g, ep, rank, infra) {
+                if (!ep) return '<i>' + g + '</i>';
+                return '<i>' + g + ' ' + ep + '</i>' + (rank ? ' ' + rank + ' <i>' + infra + '</i>' : '');
+            });
+            out = out.replace(reAbbr, function (m, ep, rank, infra) { return '<i>A. ' + ep + '</i>' + (rank ? ' ' + rank + ' <i>' + infra + '</i>' : ''); });
+            out = out.replace(reBracket, function (m, sp, infra) {
+                var r = infra ? infra.replace(/ (subsp\.|var\.) ([a-z]+)/, ' $1 <i>$2</i>') : '';
+                return '[<i>' + sp + '</i>' + r + ']';
+            });
+            return out;
+        }
+        function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+        function process(root) {
+            if (!root || root.nodeType !== 1) return;
+            var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+                acceptNode: function (n) {
+                    if (!n.nodeValue || !/Amaranthus|A\.\s?[a-z]|\[[A-Z][a-z]+ [a-z]/.test(n.nodeValue)) return NodeFilter.FILTER_REJECT;
+                    for (var p = n.parentNode; p && p !== document.body; p = p.parentNode) {
+                        if (p.nodeType === 1 && (SKIP.test(p.nodeName.toUpperCase()) || (p.classList && (p.classList.contains('no-italic') || p.classList.contains('font-mono'))) || p.isContentEditable)) return NodeFilter.FILTER_REJECT;
+                    }
+                    return NodeFilter.FILTER_ACCEPT;
+                }
+            });
+            var nodes = [], n;
+            while ((n = walker.nextNode())) nodes.push(n);
+            nodes.forEach(function (node) {
+                var html = wrap(esc(node.nodeValue));
+                if (html === esc(node.nodeValue)) return;
+                var span = document.createElement('span');
+                span.innerHTML = html;
+                var frag = document.createDocumentFragment();
+                while (span.firstChild) frag.appendChild(span.firstChild);
+                node.parentNode.replaceChild(frag, node);
+            });
+        }
+        function run() {
+            ['main', 'footer'].forEach(function (sel) { process(document.querySelector(sel)); });
+            var main = document.querySelector('main');
+            if (main && window.MutationObserver) {
+                var busy = false;
+                new MutationObserver(function (muts) {
+                    if (busy) return; busy = true;
+                    muts.forEach(function (m) { m.addedNodes.forEach(function (a) { if (a.nodeType === 1) process(a); else if (a.nodeType === 3 && a.parentNode) process(a.parentNode); }); });
+                    busy = false;
+                }).observe(main, { childList: true, subtree: true });
+            }
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+    })();
+    </script>
+
+    {% block extra_js %}{% endblock %}
+
+    <script>
+    function getCookie(name) {
+        var val = null;
+        document.cookie.split(';').forEach(function(c) { c = c.trim(); if (c.startsWith(name + '=')) val = decodeURIComponent(c.substring(name.length + 1)); });
+        return val;
+    }
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var fd = new FormData(this);
+        fetch('{% url "ajax_login" %}', {
+            method: 'POST',
+            headers: {'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/json'},
+            body: JSON.stringify({username: fd.get('username'), password: fd.get('password')})
+        }).then(function(r){return r.json()}).then(function(d){
+            if (d.ok) { location.reload(); }
+            else {
+                var el = document.getElementById('loginError');
+                el.textContent = d.error || 'Login failed.';
+                el.classList.remove('hidden');
+            }
+        });
+    });
+    document.getElementById('signupForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var fd = new FormData(this);
+        fetch('{% url "ajax_signup" %}', {
+            method: 'POST',
+            headers: {'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/json'},
+            body: JSON.stringify({username: fd.get('username'), password1: fd.get('password1'), password2: fd.get('password2')})
+        }).then(function(r){return r.json()}).then(function(d){
+            if (d.ok) { location.reload(); }
+            else {
+                var el = document.getElementById('signupErrors');
+                var msgs = d.error || (d.errors ? Object.values(d.errors).join(' ') : 'Sign-up failed.');
+                el.textContent = msgs;
+                el.classList.remove('hidden');
+            }
+        });
+    });
+    </script>
+    {% endif %}
+
+    <!-- Global cart badge updater -->
+    <script>
+    (function(){
+        fetch('{% url "cart_view" %}?format=json').then(function(r){return r.json()}).then(function(d){
+            var b=document.getElementById('navCartBadge');
+            if(b&&d.cart_count>0){b.style.display='flex';b.textContent=d.cart_count;}
+        }).catch(function(){});
+    })();
+    </script>
+</body>
+</html>

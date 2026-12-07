@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Synteny Plotter - AmaranthusDB{% endblock %}
+
+{% block extra_head %}
+<style>
+    .synteny-iframe-wrap { position: relative; width: 100%; height: 80vh; min-height: 600px; border: 1px solid #e5e7eb; border-radius: 0 0 6px 6px; overflow: hidden; background: #fff; }
+    .synteny-iframe-wrap iframe { width: 100%; height: 100%; border: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-green-700">Home</a> &raquo; Synteny Plotter
+    </div>
+
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <div class="page-title-bar px-4 py-2.5 flex justify-between items-center">
+            <h1 class="text-white font-bold text-sm"><svg class="adb-ico mr-1 text-teal-700" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-synteny"></use></svg> Synteny Plotter</h1>
+            <span class="text-[10px] text-gray-500">MCScanX collinearity</span>
+        </div>
+        <div class="px-4 py-2 flex flex-wrap items-center gap-4 text-[11px] text-gray-500">
+            <span>Chromosome-scale ribbon plots for <em>Amaranthus</em> comparisons.</span>
+            <div class="ml-auto flex gap-3">
+                <a href="{% url 'genome:dotplot' %}" class="text-green-700 hover:underline"><svg class="adb-ico mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-dotplot"></use></svg> Dotplot</a>
+                <a href="{% url 'genome:blast' %}" class="text-green-700 hover:underline"><svg class="adb-ico mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-blast"></use></svg> BLAST</a>
+            </div>
+        </div>
+
+        {% if not riparian_status.is_ready %}
+        <div class="m-4 border border-amber-300 bg-amber-50 rounded p-4 text-sm text-amber-900">
+            <div class="font-semibold mb-2">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                Synteny data is not installed
+            </div>
+            <p class="mb-2">
+                The viewer shell is present, but the MCScanX data files required by the browser app are missing.
+                The app expects matching <code>.gff</code> and <code>.collinearity</code> files in
+                <code>static/synteny-data/</code>.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-2 text-xs">
+                <div><strong>Data directory:</strong> {% if riparian_status.data_dir_exists %}found{% else %}missing{% endif %}</div>
+                <div><strong>Pairs listed:</strong> {{ riparian_status.listed_pair_count }}</div>
+                <div><strong>GFF files:</strong> {{ riparian_status.gff_count }}</div>
+                <div><strong>Collinearity files:</strong> {{ riparian_status.collinearity_count }}</div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Riparian app iframe -->
+        <div class="synteny-iframe-wrap">
+            <iframe src="/static/riparian-app/index.html?v=20261203-labels" title="Synteny Plotter - Powered by AmaranthusDB" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <div class="mt-3 text-center text-[11px] text-gray-400">
+        <i class="fa-solid fa-circle-info mr-1"></i>
+        Synteny visualization powered by <strong>AmaranthusDB</strong>.
+        Collinear blocks computed via MCScanX. Select Amaranthus comparisons to visualize macro-synteny ribbons across chromosomes.
+    </div>
+</div>
+{% endblock %}

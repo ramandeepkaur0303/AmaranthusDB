@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Contribute — AmaranthusDB{% endblock %}
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4">
+        <div class="page-title-bar px-4 py-3"><h1 class="text-white font-bold text-sm"><i class="fa-solid fa-handshake-angle mr-2" style="color:#6dc99a;"></i>Contribute Data</h1></div>
+        <div class="p-4 text-xs text-gray-600">Submit genome data, annotations or expression datasets to AmaranthusDB</div>
+    </div>
+    <div class="grid md:grid-cols-2 gap-4">
+        <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <h3 class="font-bold text-sm mb-2"><i class="fa-solid fa-dna text-brand-600 mr-2"></i>Genome Assembly</h3>
+            <p class="text-sm text-gray-500 mb-3">Submit a new <em>Amaranthus</em> genome assembly (FASTA + GFF3). We accept chromosome-level and scaffold-level assemblies from published studies.</p>
+            <h4 class="text-xs font-bold mt-3 mb-1">Requirements:</h4>
+            <ul class="text-sm text-gray-500 list-disc pl-5 space-y-1">
+                <li>Genomic FASTA file (.fna or .fasta)</li>
+                <li>Matching gene annotation GFF3, protein FASTA, and CDS FASTA files</li>
+                <li>NCBI accession (if available)</li>
+                <li>Publication DOI</li>
+            </ul>
+        </div>
+        <div class="bg-white border border-gray-200 rounded-xl p-5">
+            <h3 class="font-bold text-sm mb-2"><svg class="adb-ico text-rose-500 mr-2" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-expression"></use></svg>Expression Data</h3>
+            <p class="text-sm text-gray-500 mb-3">Submit RNA-seq expression data (raw counts or TPM/FPKM matrices) linked to specific assemblies in AmaranthusDB.</p>
+            <h4 class="text-xs font-bold mt-3 mb-1">Requirements:</h4>
+            <ul class="text-sm text-gray-500 list-disc pl-5 space-y-1">
+                <li>Count or TPM matrix with IDs matching the submitted GFF3</li>
+                <li>Sample metadata: tissue, treatment, genotype, time point, and replicate</li>
+                <li>Linked assembly accession</li>
+                <li>SRA/GEO accession (if available)</li>
+            </ul>
+        </div>
+    </div>
+    <div class="bg-white border border-gray-200 rounded-xl p-5 mt-4 text-center">
+        <p class="text-gray-500 text-sm mb-2">Submissions are reviewed by the AmaranthusDB team at the University of Illinois Urbana-Champaign.</p>
+        <a href="mailto:kaur23@illinois.edu?cc=tranel@illinois.edu&amp;subject=AmaranthusDB%20data%20contribution&amp;body=Hello%20AmaranthusDB%20team,%0D%0A%0D%0AI%20would%20like%20to%20contribute%20data%20to%20AmaranthusDB.%0D%0A%0D%0AData%20type%20%28genome%20assembly%20%2F%20annotation%20%2F%20expression%29%3A%0D%0ASpecies%3A%0D%0AAccession%28s%29%20%28NCBI%2FENA%2FGEO%29%3A%0D%0APublication%20or%20preprint%20%28DOI%29%3A%0D%0A%0D%0AThank%20you," class="inline-block bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm px-5 py-2 rounded-lg transition"><i class="fa-solid fa-envelope mr-1"></i> Contact Us</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}Downloads - AmaranthusDB{% endblock %}
+
+{% block extra_head %}
+<style>
+.ftp-species-hdr { cursor:pointer; user-select:none; }
+.ftp-species-hdr:hover { background:#f0fdf4; }
+.ftp-asm-hdr { cursor:pointer; user-select:none; }
+.ftp-asm-hdr:hover { background:#f8fdfb; }
+.ftp-chevron { transition:transform .25s; font-size:.55rem; color:#94a3b8; }
+.ftp-chevron.collapsed { transform:rotate(-90deg); }
+.ftp-file-row { display:flex; align-items:center; padding:.45rem 1rem .45rem 3.6rem; border-top:1px solid #f8fafc; font-size:.8rem; transition:background .12s; gap:.6rem; }
+.ftp-file-row:hover { background:#f0fdf4; }
+.ftp-file-icon { width:28px; height:28px; border-radius:.4rem; display:flex; align-items:center; justify-content:center; font-size:.7rem; flex-shrink:0; }
+.ftp-file-icon.fasta { background:#dbeafe; color:#1d4ed8; }
+.ftp-file-icon.gff3 { background:#f3e8ff; color:#7c3aed; }
+.ftp-file-icon.protein { background:#fef3c7; color:#b45309; }
+.ftp-file-icon.cds { background:#dcfce7; color:#16a34a; }
+.ftp-file-icon.external { background:#f1f5f9; color:#475569; }
+.ftp-file-name { flex:1; min-width:0; }
+.ftp-file-name a { color:#334155; text-decoration:none; font-weight:500; }
+.ftp-file-name a:hover { color:#15803d; text-decoration:underline; }
+.ftp-file-name .ftp-file-desc { color:#94a3b8; font-size:.72rem; }
+.ftp-file-meta { font-size:.7rem; color:#94a3b8; text-align:right; white-space:nowrap; }
+.ftp-cat-label { padding:.35rem 1rem .35rem 3.6rem; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#94a3b8; background:#fafbfc; border-top:1px solid #f1f5f9; }
+.ftp-badge { font-size:.62rem; padding:.15rem .45rem; border-radius:2rem; font-weight:700; }
+.ftp-badge-ref { background:#dcfce7; color:#166534; }
+.ftp-badge-level { background:#f1f5f9; color:#64748b; }
+.ftp-stat { font-size:.68rem; color:#64748b; background:#f8fafb; padding:.15rem .5rem; border-radius:2rem; }
+.cart-btn { font-size:.65rem; padding:.2rem .5rem; border:1px solid #bbf7d0; color:#16a34a; border-radius:.4rem; background:#fff; cursor:pointer; transition:all .15s; }
+.cart-btn:hover { background:#f0fdf4; border-color:#22c55e; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-brand-600">Home</a> &raquo; Downloads
+    </div>
+
+    <!-- Header card -->
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4">
+        <div class="page-title-bar px-4 py-3">
+            <div class="flex items-center justify-between">
+                <h1 class="text-white font-bold text-sm"><i class="fa-solid fa-folder-tree mr-2" style="color:#86efac;"></i>Downloads &mdash; FTP Browser</h1>
+                <span class="text-xs" style="color:rgba(134,239,172,.7);"><i class="fa-solid fa-server mr-1"></i> ftp.amaranthdb.org</span>
+            </div>
+        </div>
+        <div class="px-4 py-2 text-xs text-gray-600 border-b border-gray-100">
+            Download genome assemblies, annotations, and sequences for all <em>Amaranthus</em> species. Freely available for academic research.
+        </div>
+        <div class="px-4 py-2 text-xs text-gray-500 bg-gray-50 flex items-center gap-2">
+            <i class="fa-solid fa-circle-info text-blue-400"></i>
+            <span>Click a species to expand, then an assembly to view files. Use <i class="fa-solid fa-cart-plus text-green-600"></i> to add files to your download cart.</span>
+        </div>
+    </div>
+
+    <!-- FTP Tree -->
+    <div class="space-y-3">
+        {% for sp in species_list %}
+        <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+            <!-- Species header -->
+            <div class="ftp-species-hdr flex items-center gap-2 px-4 py-2.5 bg-gray-50 border-b border-gray-200" onclick="toggleFtp(this)">
+                <i class="fa-solid fa-chevron-down ftp-chevron"></i>
+                <i class="fa-solid fa-folder-open text-green-600" style="font-size:.85rem;"></i>
+                <strong class="text-sm text-gray-800"><em>{{ sp.name }}</em></strong>
+                {% if sp.common_name %}<span class="text-xs text-gray-500">&mdash; {{ sp.common_name }}</span>{% endif %}
+                <div class="ml-auto flex items-center gap-2">
+                    <span class="ftp-stat"><i class="fa-solid fa-server mr-1"></i>{{ sp.assemblies.count }} assembl{{ sp.assemblies.count|pluralize:"y,ies" }}</span>
+                </div>
+            </div>
+
+            <!-- Assemblies -->
+            <div class="ftp-body">
+                {% for asm in sp.assemblies.all %}
+                <div class="border-b border-gray-100 last:border-0">
+                    <!-- Assembly header -->
+                    <div class="ftp-asm-hdr flex items-center gap-2 px-4 py-2 pl-8" onclick="toggleFtp(this)">
+                        <i class="fa-solid fa-chevron-down ftp-chevron"></i>
+                        <i class="fa-solid fa-folder text-blue-400" style="font-size:.75rem;"></i>
+                        <strong class="text-xs text-gray-700">{{ asm.full_display_name }}</strong>
+                        {% if asm.assembly_accession %}<span class="font-mono text-[11px] text-gray-500">({{ asm.assembly_accession }})</span>{% endif %}
+                        {% if asm.is_reference %}<span class="ftp-badge ftp-badge-ref">Reference</span>{% endif %}
+                        <span class="ftp-badge ftp-badge-level">{{ asm.assembly_level|default:"—" }}</span>
+                        <div class="ml-auto flex gap-1">
+                            {% if asm.genome_size_mb %}<span class="ftp-stat">{{ asm.genome_size_mb }} Mb</span>{% endif %}
+                            {% if asm.num_chromosomes %}<span class="ftp-stat">{{ asm.num_chromosomes }} chr</span>{% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Files -->
+                    <div class="ftp-files-body">
+                        <div class="ftp-cat-label"><i class="fa-solid fa-dna mr-1"></i> DNA / Genome Sequence</div>
+                        {% if asm.local_fasta_path or asm.fasta_url %}
+                        <div class="ftp-file-row">
+                            <div class="ftp-file-icon fasta"><i class="fa-solid fa-file-zipper"></i></div>
+                            <div class="ftp-file-name">
+                                <a href="{% url 'genome:assembly_file_download' asm.pk 'genome' %}"><i class="fa-solid fa-download mr-1" style="font-size:.65rem;"></i> {{ asm.assembly_name }}.genome.fa{% if not asm.local_fasta_path %}.gz{% endif %}</a>
+                                <div class="ftp-file-desc">Genome assembly &mdash; toplevel</div>
+                            </div>
+                            <button class="cart-btn" onclick="addToCart({{ asm.pk }},'fasta')" title="Add to cart"><i class="fa-solid fa-cart-plus"></i></button>
+                            <div class="ftp-file-meta">FASTA</div>
+                        </div>
+                        {% endif %}
+
+                        <div class="ftp-cat-label"><i class="fa-solid fa-list-check mr-1"></i> Annotation / Gene Models</div>
+                        {% if asm.local_gff3_path or asm.gff3_url %}
+                        <div class="ftp-file-row">
+                            <div class="ftp-file-icon gff3"><i class="fa-solid fa-file-lines"></i></div>
+                            <div class="ftp-file-name">
+                                <a href="{% url 'genome:assembly_file_download' asm.pk 'gff3' %}"><i class="fa-solid fa-download mr-1" style="font-size:.65rem;"></i> {{ asm.assembly_name }}.gff3{% if not asm.local_gff3_path %}.gz{% endif %}</a>
+                                <div class="ftp-file-desc">Gene models &mdash; genes, mRNAs, exons, CDS</div>
+                            </div>
+                            <button class="cart-btn" onclick="addToCart({{ asm.pk }},'gff3')" title="Add to cart"><i class="fa-solid fa-cart-plus"></i></button>
+                            <div class="ftp-file-meta">GFF3</div>
+                        </div>
+                        {% endif %}
+
+                        {% if asm.pk in protein_ids or asm.pk in cds_ids %}
+                        <div class="ftp-cat-label"><i class="fa-solid fa-cubes mr-1"></i> Protein &amp; CDS Sequences</div>
+                        {% if asm.pk in protein_ids %}
+                        <div class="ftp-file-row">
+                            <div class="ftp-file-icon protein"><i class="fa-solid fa-file-code"></i></div>
+                            <div class="ftp-file-name">
+                                <a href="{% url 'genome:assembly_bulk_download' asm.pk %}?type=protein"><i class="fa-solid fa-download mr-1" style="font-size:.65rem;"></i> {{ asm.assembly_name }}.protein.fa</a>
+                                <div class="ftp-file-desc">Predicted protein sequences</div>
+                            </div>
+                            <button class="cart-btn" onclick="addToCart({{ asm.pk }},'protein')" title="Add to cart"><i class="fa-solid fa-cart-plus"></i></button>
+                            <div class="ftp-file-meta">FASTA</div>
+                        </div>
+                        {% endif %}
+                        {% if asm.pk in cds_ids %}
+                        <div class="ftp-file-row">
+                            <div class="ftp-file-icon cds"><i class="fa-solid fa-file-code"></i></div>
+                            <div class="ftp-file-name">
+                                <a href="{% url 'genome:assembly_bulk_download' asm.pk %}?type=cds"><i class="fa-solid fa-download mr-1" style="font-size:.65rem;"></i> {{ asm.assembly_name }}.cds.fa</a>
+                                <div class="ftp-file-desc">CDS nucleotide sequences</div>
+                            </div>
+                            <button class="cart-btn" onclick="addToCart({{ asm.pk }},'cds')" title="Add to cart"><i class="fa-solid fa-cart-plus"></i></button>
+                            <div class="ftp-file-meta">FASTA</div>
+                        </div>
+                        {% endif %}
+                        {% endif %}
+
+                        {% if asm.source_links %}
+                        <div class="ftp-cat-label"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> External Resources</div>
+                        {% for source_link in asm.source_links %}
+                        <div class="ftp-file-row">
+                            <div class="ftp-file-icon external"><i class="fa-solid fa-globe"></i></div>
+                            <div class="ftp-file-name">
+                                <a href="{{ source_link.url }}" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square mr-1" style="font-size:.65rem;"></i> {{ source_link.label }}</a>
+                            </div>
+                            <div class="ftp-file-meta">URL</div>
+                        </div>
+                        {% endfor %}
+                        {% endif %}
+
+                        <div class="ftp-file-row" style="background:#f8fdfb;">
+                            <div class="ftp-file-icon" style="background:#dcfce7;color:#16a34a;"><i class="fa-solid fa-circle-info"></i></div>
+                            <div class="ftp-file-name">
+                                <a href="{% url 'genome:assembly_detail' asm.pk %}" class="font-semibold" style="color:#15803d;">View full assembly details <i class="fa-solid fa-arrow-right ml-1" style="font-size:.65rem;"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="px-8 py-4 text-xs text-gray-400">No assemblies available.</div>
+                {% endfor %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="bg-white border border-gray-200 rounded-lg p-10 text-center text-gray-400">
+            <i class="fa-solid fa-folder-open text-3xl mb-2 block opacity-20"></i>
+            No species data available.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Floating Cart Panel -->
+<div id="cartPanel" style="position:fixed;top:0;right:-380px;width:380px;height:100vh;background:#fff;box-shadow:-4px 0 24px rgba(0,0,0,.12);z-index:1060;transition:right .3s ease;display:flex;flex-direction:column;">
+    <div class="px-4 py-3 border-b flex items-center" style="background:linear-gradient(135deg,#052e16,#166534);">
+        <h5 class="text-white font-bold text-sm"><i class="fa-solid fa-cart-shopping mr-2" style="color:#86efac;"></i>Download Cart</h5>
+        <button class="ml-auto text-green-300 hover:text-white bg-transparent border-0 cursor-pointer" onclick="toggleCart()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="cartItems" class="flex-1 overflow-auto p-3" style="font-size:.82rem;">
+        <div class="text-center text-gray-400 py-8"><i class="fa-solid fa-cart-shopping mb-2 block" style="font-size:1.5rem;opacity:.2;"></i><p>Cart is empty</p></div>
+    </div>
+    <div class="p-3 border-t bg-gray-50">
+        <div class="flex gap-2">
+            <button class="flex-1 text-xs font-semibold py-1.5 px-3 rounded border border-gray-300 text-gray-600 hover:bg-gray-100 cursor-pointer bg-white" onclick="clearCart()"><i class="fa-solid fa-trash mr-1"></i> Clear</button>
+            <button class="flex-1 text-xs font-semibold py-1.5 px-3 rounded text-white cursor-pointer border-0" style="background:#16a34a;" onclick="checkoutCart()"><i class="fa-solid fa-download mr-1"></i> Download All</button>
+        </div>
+        <div id="cartMsg" class="text-xs mt-2 text-center hidden"></div>
+    </div>
+</div>
+<div id="cartOverlay" style="position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,.25);z-index:1055;display:none;" onclick="toggleCart()"></div>
+
+<!-- Floating cart badge -->
+<button id="cartBadgeBtn" onclick="toggleCart()" style="position:fixed;bottom:24px;right:24px;z-index:1050;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:none;box-shadow:0 4px 16px rgba(22,163,74,.35);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+    <i class="fa-solid fa-cart-shopping"></i>
+    <span id="cartCountBadge" class="absolute" style="top:-4px;right:-4px;background:#ef4444;color:#fff;font-size:.6rem;font-weight:700;width:20px;height:20px;border-radius:50%;display:none;align-items:center;justify-content:center;">0</span>
+</button>
+
+{% block extra_js %}
+<script>
+function getCookie(n){var c=document.cookie.match('(^|;)\\s*'+n+'=([^;]*)');return c?decodeURIComponent(c[2]):'';}
+var cartOpen=false;
+
+function toggleFtp(header) {
+    var chev = header.querySelector('.ftp-chevron');
+    if(chev) chev.classList.toggle('collapsed');
+    var body = header.nextElementSibling;
+    if (body) { body.style.display = body.style.display === 'none' ? '' : 'none'; }
+}
+
+function toggleCart(){
+    cartOpen=!cartOpen;
+    document.getElementById('cartPanel').style.right=cartOpen?'0':'-380px';
+    document.getElementById('cartOverlay').style.display=cartOpen?'block':'none';
+    if(cartOpen) refreshCart();
+}
+
+function addToCart(asmId, fileType){
+    fetch('{% url "cart_add" %}',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')},body:JSON.stringify({assembly_id:asmId,file_type:fileType})})
+    .then(function(r){return r.json()}).then(function(d){
+        if(d.ok){ updateBadge(d.cart_count); showToast('Added to cart'); }
+    });
+}
+
+function refreshCart(){
+    fetch('{% url "cart_view" %}?format=json').then(function(r){return r.json()}).then(function(d){
+        var el=document.getElementById('cartItems');
+        updateBadge(d.cart_count);
+        if(!d.items||d.items.length===0){
+            el.innerHTML='<div class="text-center text-gray-400 py-8"><i class="fa-solid fa-cart-shopping mb-2 block" style="font-size:1.5rem;opacity:.2;"></i><p>Cart is empty</p></div>';
+            return;
+        }
+        var h='';
+        d.items.forEach(function(item){
+            var icon=item.file_type==='fasta'?'fa-file-zipper text-blue-600':item.file_type==='gff3'?'fa-file-lines text-purple-600':item.file_type==='protein'?'fa-file-code text-amber-600':'fa-file-code text-green-600';
+            h+='<div class="flex items-center gap-2 py-2 border-b border-gray-100">';
+            h+='<i class="fa-solid '+icon+'" style="font-size:.85rem;"></i>';
+            h+='<div class="flex-1"><strong class="text-xs">'+item.assembly_name+'</strong><div class="text-gray-400 text-[10px]"><em>'+item.species_name+'</em> · '+item.file_type.toUpperCase()+'</div></div>';
+            h+='<button class="text-red-400 hover:text-red-600 text-xs bg-transparent border-0 cursor-pointer" onclick="removeFromCart(\''+item.assembly_id+'\',\''+item.file_type+'\')">&times;</button>';
+            h+='</div>';
+        });
+        el.innerHTML=h;
+    });
+}
+
+function removeFromCart(asmId,fileType){
+    fetch('{% url "cart_remove" %}',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')},body:JSON.stringify({assembly_id:asmId,file_type:fileType})})
+    .then(function(r){return r.json()}).then(function(d){updateBadge(d.cart_count);refreshCart();});
+}
+
+function clearCart(){
+    fetch('{% url "cart_clear" %}',{method:'POST',headers:{'X-CSRFToken':getCookie('csrftoken')}})
+    .then(function(r){return r.json()}).then(function(d){updateBadge(0);refreshCart();});
+}
+
+function checkoutCart(){
+    var msg=document.getElementById('cartMsg');
+    fetch('{% url "cart_checkout" %}',{method:'POST',headers:{'X-CSRFToken':getCookie('csrftoken')}})
+    .then(function(r){return r.json()}).then(function(d){
+        if(d.ok){
+            d.items.forEach(function(item,index){setTimeout(function(){var a=document.createElement('a');a.href=item.download_url;a.download='';document.body.appendChild(a);a.click();a.remove();},index*350);});
+            msg.className='text-xs mt-2 text-center text-green-600';msg.textContent=d.items.length+' downloads started.';updateBadge(0);setTimeout(refreshCart,Math.max(800,d.items.length*350));
+        }
+        else{msg.className='text-xs mt-2 text-center text-red-600';msg.textContent=d.error;}
+    });
+}
+
+function updateBadge(count){
+    var b=document.getElementById('cartCountBadge');
+    var nb=document.getElementById('navCartBadge');
+    if(b){if(count>0){b.style.display='flex';b.textContent=count;}else{b.style.display='none';}}
+    if(nb){if(count>0){nb.style.display='flex';nb.textContent=count;}else{nb.style.display='none';}}
+}
+
+function showToast(text){
+    var t=document.createElement('div');
+    t.style.cssText='position:fixed;bottom:90px;right:24px;z-index:1070;background:#166534;color:#fff;padding:.5rem 1rem;border-radius:.5rem;font-size:.8rem;box-shadow:0 4px 12px rgba(0,0,0,.15);';
+    t.innerHTML='<i class="fa-solid fa-check mr-1"></i> '+text;
+    document.body.appendChild(t);
+    setTimeout(function(){t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(function(){t.remove();},300);},1500);
+}
+
+// Load cart count on page load
+fetch('{% url "cart_view" %}?format=json').then(function(r){return r.json()}).then(function(d){updateBadge(d.cart_count)});
+</script>
+{% endblock %}
+{% endblock %}

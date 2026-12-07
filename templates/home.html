@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}AmaranthusDB &mdash; Amaranthus Genome Database{% endblock %}
+
+{% block extra_head %}
+<style>
+    .hero-section { background:#052e16; position:relative; overflow:hidden; }
+    .hero-bg-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 35%; opacity:.6; pointer-events:none; }
+    .hero-bg-overlay { position:absolute; inset:0; background:linear-gradient(135deg,rgba(5,46,22,.88) 0%,rgba(15,51,32,.72) 40%,rgba(22,83,46,.55) 70%,rgba(30,138,86,.30) 100%); }
+    .stat-glass { background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.1); border-radius:.6rem; text-align:center; padding:.9rem 1rem; transition:background .2s,transform .2s; }
+    .stat-glass:hover { background:rgba(255,255,255,.12); transform:translateY(-2px); }
+    .tool-card { transition:border-color .2s,box-shadow .2s,transform .2s; }
+    .tool-card:hover { border-color:#6dc99a !important; box-shadow:0 6px 24px rgba(30,138,86,.1); transform:translateY(-2px); }
+    .quick-link { transition:background .15s,padding-left .15s; }
+    .quick-link:hover { background:#f0f9f4; padding-left:1.25rem; }
+    .pulse-dot { width:7px; height:7px; border-radius:50%; background:#3baa72; flex-shrink:0; margin-top:3px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ===== HERO ===== -->
+<section class="hero-section text-white">
+    <img src="{% static 'img/Amaranth_home.png' %}" alt="" class="hero-bg-img" aria-hidden="true">
+    <div class="hero-bg-overlay"></div>
+    <div class="max-w-screen-xl mx-auto px-4 py-12 md:py-16 relative" style="z-index:2;">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+
+            <!-- Left: branding + search -->
+            <div>
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold" style="background:rgba(61,188,113,.15);color:#6dc99a;">v1</span>
+                    <span class="text-[11px]" style="color:rgba(255,255,255,.5);"><i class="fa-solid fa-flask mr-1"></i>UIUC- Tranel Lab</span>
+                </div>
+                <div class="flex items-center gap-3 mb-3">
+                    <img src="{% static 'img/AmaranthGDB_icon.png' %}" alt="AmaranthusDB" style="height:80px;width:80px;object-fit:contain;filter:drop-shadow(0 4px 12px rgba(0,0,0,.4));border-radius:12px;">
+                    <h1 class="text-4xl font-bold tracking-tight mb-0 no-italic" style="letter-spacing:0;">
+                        Amaranthus<span style="font-weight:400;opacity:.7;">DB</span>
+                    </h1>
+                </div>
+                <p class="text-base leading-relaxed mb-5 max-w-lg" style="color:rgba(255,255,255,.7);">
+                    Comprehensive genome database for the genus <em style="color:#6dc99a;">Amaranthus</em> &mdash; grain amaranths, leafy vegetables, and weedy species.
+                    Browse <strong style="color:#a6e0c1;">{{ assembly_count_display|default:"0" }}</strong> genome assemblies, search <strong style="color:#a6e0c1;">{{ gene_count_display|default:"0" }}</strong> annotated genes, or run BLAST.
+                </p>
+
+                <!-- Search bar -->
+                <form method="get" action="{% url 'genome:gene_search' %}" class="flex max-w-lg mb-3 shadow-lg" style="border-radius:.6rem;overflow:hidden;">
+                    <input type="text" name="q" placeholder="Search genes, GO terms, KEGG IDs…"
+                        class="flex-1 px-4 py-3 text-base text-gray-800 bg-white border-0 focus:outline-none placeholder-gray-400">
+                    <button type="submit" class="px-6 py-3 text-white text-base font-bold transition" style="background:#1e8a56;">
+                        <i class="fa-solid fa-magnifying-glass mr-1"></i>Search
+                    </button>
+                </form>
+                <p class="text-sm" style="color:rgba(255,255,255,.55);">
+                    e.g.&ensp;<a href="{% url 'genome:gene_search' %}?q=AmaPaChr07Ag123060"><code style="color:rgba(161,222,187,.75);background:rgba(255,255,255,.06);padding:.1rem .35rem;border-radius:.25rem;">AmaPaChr07Ag123060</code></a> &middot; <a href="{% url 'genome:gene_search' %}?q=acetolactate+synthase"><code style="color:rgba(161,222,187,.75);background:rgba(255,255,255,.06);padding:.1rem .35rem;border-radius:.25rem;">acetolactate synthase</code></a> &middot; <a href="{% url 'genome:gene_search' %}?q=GO:0015979"><code style="color:rgba(161,222,187,.75);background:rgba(255,255,255,.06);padding:.1rem .35rem;border-radius:.25rem;">GO:0015979</code></a> &middot; <a href="{% url 'genome:gene_search' %}?q=IPR006264"><code style="color:rgba(161,222,187,.75);background:rgba(255,255,255,.06);padding:.1rem .35rem;border-radius:.25rem;">IPR006264</code></a>
+                </p>
+            </div>
+
+            <!-- Right: stat cards -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="stat-glass">
+                    <div class="text-2xl font-bold stat-num" style="color:#6dc99a;" id="cnt-species">{{ species_count_display|default:0 }}</div>
+                    <div class="text-[11px] mt-1" style="color:rgba(255,255,255,.5);">Species</div>
+                </div>
+                <div class="stat-glass">
+                    <div class="text-2xl font-bold stat-num" style="color:#6dc99a;" id="cnt-asm">{{ assembly_count_display|default:0 }}</div>
+                    <div class="text-[11px] mt-1" style="color:rgba(255,255,255,.5);">Assemblies</div>
+                </div>
+                <div class="stat-glass">
+                    <div class="text-2xl font-bold stat-num" style="color:#6dc99a;" id="cnt-genes">{{ gene_count_display|default:0 }}</div>
+                    <div class="text-[11px] mt-1" style="color:rgba(255,255,255,.5);">Genes</div>
+                </div>
+                <div class="stat-glass">
+                    <div class="text-2xl font-bold stat-num" style="color:#6dc99a;" id="cnt-chr">{{ chromosome_count_display|default:0 }}</div>
+                    <div class="text-[11px] mt-1" style="color:rgba(255,255,255,.5);">Chromosomes</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===== QUICK LINKS STRIP ===== -->
+<div class="border-b border-gray-200 bg-white shadow-sm">
+    <div class="max-w-screen-xl mx-auto px-4 flex flex-wrap gap-0.5 py-1.5 text-xs">
+        <a href="{% url 'genome:species_list' %}" class="px-3 py-1.5 rounded hover:bg-gray-100 text-gray-600 transition"><svg class="adb-ico mr-1 text-brand-600 text-[10px]" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-species"></use></svg>Species</a>
+        <a href="{% url 'genome:gene_search' %}" class="px-3 py-1.5 rounded hover:bg-gray-100 text-gray-600 transition"><i class="fa-solid fa-dna mr-1 text-brand-600 text-[10px]"></i>Genes</a>
+        <a href="{% url 'genome:blast' %}" class="px-3 py-1.5 rounded hover:bg-gray-100 text-gray-600 transition"><svg class="adb-ico mr-1 text-amber-500 text-[10px]" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-blast"></use></svg>BLAST</a>
+        <a href="{% url 'genome:jbrowse' %}" class="px-3 py-1.5 rounded hover:bg-gray-100 text-gray-600 transition"><svg class="adb-ico mr-1 text-teal-500 text-[10px]" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-jbrowse"></use></svg>JBrowse</a>
+        <a href="{% url 'genome:expression_viewer' %}" class="px-3 py-1.5 rounded hover:bg-gray-100 text-gray-600 transition"><svg class="adb-ico mr-1 text-rose-500 text-[10px]" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-expression"></use></svg>Expression Atlas</a>
+        <a href="{% url 'genome:pangenome_browser' %}" class="px-3 py-1.5 rounded hover:bg-gray-100 text-gray-600 transition"><svg class="adb-ico mr-1 text-brand-600 text-[10px]" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-pangenome"></use></svg>Pangenome</a>
+        <a href="{% url 'genome:qtl_gwas' %}" class="px-3 py-1.5 rounded hover:bg-gray-100 text-gray-600 transition"><svg class="adb-ico mr-1 text-rose-500 text-[10px]" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-qtl"></use></svg>QTL Browser</a>
+        <a href="{% url 'genome:synteny_viewer' %}" class="px-3 py-1.5 rounded hover:bg-gray-100 text-gray-600 transition"><svg class="adb-ico mr-1 text-cyan-500 text-[10px]" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-synteny"></use></svg>Synteny</a>
+        <a href="{% url 'genome:variation_browser' %}" class="px-3 py-1.5 rounded hover:bg-gray-100 text-gray-600 transition"><svg class="adb-ico mr-1 text-amber-500 text-[10px]" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-popdiv"></use></svg>Population Diversity</a>
+    </div>
+</div>
+
+<!-- ===== MAIN CONTENT ===== -->
+<div class="max-w-screen-xl mx-auto px-4 py-5">
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
+
+        <!-- Main column -->
+        <div class="lg:col-span-3 space-y-5">
+
+            <!-- Species table -->
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5 flex justify-between items-center">
+                    <h2 class="text-xs font-semibold text-gray-700"><svg class="adb-ico text-brand-600 mr-1.5" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-species"></use></svg>Available Species</h2>
+                    <a href="{% url 'genome:species_list' %}" class="text-[11px] text-brand-600 hover:text-brand-500 font-medium">All species <i class="fa-solid fa-arrow-right ml-1 text-[9px]"></i></a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs">
+                        <thead>
+                            <tr class="bg-gray-50 text-left text-gray-500 uppercase tracking-wider text-[10px]">
+                                <th class="px-4 py-2.5 font-semibold">Species</th>
+                                <th class="px-4 py-2.5 font-semibold">Common Name</th>
+                                <th class="px-4 py-2.5 font-semibold">Family</th>
+                                <th class="px-4 py-2.5 font-semibold text-center">2n</th>
+                                <th class="px-4 py-2.5 font-semibold text-right">Assemblies</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            {% for sp in species_list %}
+                            <tr class="hover:bg-brand-50/30 transition-colors">
+                                <td class="px-4 py-2.5"><a href="{% url 'genome:species_detail' sp.pk %}" class="text-brand-700 hover:text-brand-600 font-medium"><em>{{ sp.name }}</em></a></td>
+                                <td class="px-4 py-2.5 text-gray-500">{{ sp.common_name|default:"&mdash;" }}</td>
+                                <td class="px-4 py-2.5 text-gray-500">{{ sp.family }}</td>
+                                <td class="px-4 py-2.5 text-gray-500 text-center">{{ sp.chromosome_number|default:"&mdash;" }}</td>
+                                <td class="px-4 py-2.5 text-right">
+                                    <span class="inline-block bg-brand-100 text-brand-700 text-[10px] font-semibold px-1.5 py-0.5 rounded-full">{{ sp.assemblies.count }}</span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="px-4 py-8 text-center text-gray-400">
+                                <svg class="adb-ico text-3xl text-gray-200 mb-2 block" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-species"></use></svg>
+                                No species loaded yet. Use <code class="bg-gray-100 px-1 rounded text-[10px]">load_genome</code> to add data.
+                            </td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Genomics Tools grid -->
+            <div>
+                <h2 class="text-xs font-semibold text-gray-600 uppercase tracking-wider mb-3"><i class="fa-solid fa-toolbox mr-1.5 text-gray-400"></i>Genomics Tools</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <a href="{% url 'genome:blast' %}" class="bg-white rounded-lg border border-gray-200 p-3.5 flex items-start gap-3 tool-card">
+                        <div class="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="adb-ico text-amber-500" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-blast"></use></svg></div>
+                        <div><div class="text-xs font-semibold text-gray-800">BLAST Search</div><div class="text-[11px] text-gray-500 leading-relaxed mt-0.5">Sequence similarity search against all <em>Amaranthus</em> genomes and proteins using NCBI BLAST+.</div></div>
+                    </a>
+                    <a href="{% url 'genome:jbrowse' %}" class="bg-white rounded-lg border border-gray-200 p-3.5 flex items-start gap-3 tool-card">
+                        <div class="w-9 h-9 rounded-lg bg-teal-50 flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="adb-ico text-teal-600" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-jbrowse"></use></svg></div>
+                        <div><div class="text-xs font-semibold text-gray-800">JBrowse2 Browser</div><div class="text-[11px] text-gray-500 leading-relaxed mt-0.5">Interactive genome browser with gene models, annotations, and tracks.</div></div>
+                    </a>
+                    <a href="{% url 'genome:sequence_fetch' %}" class="bg-white rounded-lg border border-gray-200 p-3.5 flex items-start gap-3 tool-card">
+                        <div class="w-9 h-9 rounded-lg bg-sky-50 flex items-center justify-center flex-shrink-0 mt-0.5"><i class="fa-solid fa-file-code text-sky-500"></i></div>
+                        <div><div class="text-xs font-semibold text-gray-800">Sequence Fetch</div><div class="text-[11px] text-gray-500 leading-relaxed mt-0.5">Extract genomic, CDS, protein, upstream or downstream sequences as FASTA.</div></div>
+                    </a>
+                    <a href="{% url 'genome:gene_id_converter' %}" class="bg-white rounded-lg border border-gray-200 p-3.5 flex items-start gap-3 tool-card">
+                        <div class="w-9 h-9 rounded-lg bg-violet-50 flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="adb-ico text-violet-500" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-converter"></use></svg></div>
+                        <div><div class="text-xs font-semibold text-gray-800">Gene ID Converter</div><div class="text-[11px] text-gray-500 leading-relaxed mt-0.5">Map gene IDs between annotated assemblies using OrthoFinder orthologs.</div></div>
+                    </a>
+                    <a href="{% url 'genome:dotplot' %}" class="bg-white rounded-lg border border-gray-200 p-3.5 flex items-start gap-3 tool-card">
+                        <div class="w-9 h-9 rounded-lg bg-pink-50 flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="adb-ico text-pink-500" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-dotplot"></use></svg></div>
+                        <div><div class="text-xs font-semibold text-gray-800">Dotplot <span class="text-[10px] text-gray-400 ml-1">PGDD 2.0</span></div><div class="text-[11px] text-gray-500 leading-relaxed mt-0.5">Syntenic dotplots for amaranth genome collinearity via MCScanX.</div></div>
+                    </a>
+                    <a href="{% url 'genome:synteny_viewer' %}" class="bg-white rounded-lg border border-gray-200 p-3.5 flex items-start gap-3 tool-card">
+                        <div class="w-9 h-9 rounded-lg bg-cyan-50 flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="adb-ico text-cyan-600" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-synteny"></use></svg></div>
+                        <div><div class="text-xs font-semibold text-gray-800">Synteny Plotter <span class="text-[10px] text-gray-400 ml-1">PGDD 2.0</span></div><div class="text-[11px] text-gray-500 leading-relaxed mt-0.5">Ribbon-style karyotype synteny across multiple species.</div></div>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="space-y-4">
+
+            <!-- Browse -->
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2 flex items-center gap-1.5">
+                    <i class="fa-solid fa-compass text-gray-400 text-[11px]"></i>
+                    <h3 class="text-xs font-semibold text-gray-600">Browse</h3>
+                </div>
+                <ul class="text-xs divide-y divide-gray-100">
+                    <li><a href="{% url 'genome:species_list' %}" class="quick-link flex items-center gap-2 px-4 py-2 text-gray-600"><svg class="adb-ico text-brand-600 w-4" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-species"></use></svg>Species</a></li>
+                    <li><a href="{% url 'genome:gene_search' %}" class="quick-link flex items-center gap-2 px-4 py-2 text-gray-600"><i class="fa-solid fa-dna text-brand-600 w-4"></i>Gene Search</a></li>
+                    <li><a href="{% url 'genome:pangenome_browser' %}" class="quick-link flex items-center gap-2 px-4 py-2 text-gray-600"><svg class="adb-ico text-brand-600 w-4" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-pangenome"></use></svg>Pangenome</a></li>
+                    <li><a href="{% url 'genome:qtl_gwas' %}" class="quick-link flex items-center gap-2 px-4 py-2 text-gray-600"><svg class="adb-ico text-rose-500 w-4" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-qtl"></use></svg>QTL Browser</a></li>
+                    <li><a href="{% url 'genome:passport_viewer' %}" class="quick-link flex items-center gap-2 px-4 py-2 text-gray-600"><i class="fa-solid fa-earth-americas text-sky-500 w-4"></i>Germplasm Passport</a></li>
+                    <li><a href="{% url 'genome:downloads' %}" class="quick-link flex items-center gap-2 px-4 py-2 text-gray-600"><i class="fa-solid fa-download text-gray-400 w-4"></i>Downloads</a></li>
+                    <li><a href="{% url 'genome:statistics' %}" class="quick-link flex items-center gap-2 px-4 py-2 text-gray-600"><i class="fa-solid fa-chart-simple text-gray-400 w-4"></i>Statistics</a></li>
+                </ul>
+                {% comment %}
+                Backup Browse links hidden from the homepage for now:
+                <li><a href="{% url 'genome:qtl_gwas' %}">QTL & GWAS</a></li>
+                {% endcomment %}
+            </div>
+
+            <!-- Analysis -->
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2 flex items-center gap-1.5">
+                    <i class="fa-solid fa-chart-line text-gray-400 text-[11px]"></i>
+                    <h3 class="text-xs font-semibold text-gray-600">Analysis</h3>
+                </div>
+                <ul class="text-xs divide-y divide-gray-100">
+                    <li><a href="{% url 'genome:pathway_search' %}" class="quick-link flex items-center gap-2 px-4 py-2 text-gray-600"><svg class="adb-ico text-brand-600 w-4" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-pathway"></use></svg>Pathway Search</a></li>
+                    <li><a href="{% url 'genome:expression_viewer' %}" class="quick-link flex items-center gap-2 px-4 py-2 text-gray-600"><svg class="adb-ico text-rose-500 w-4" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-expression"></use></svg>Expression Atlas</a></li>
+                    <li><a href="{% url 'genome:coexpression' %}" class="quick-link flex items-center gap-2 px-4 py-2 text-gray-600"><i class="fa-solid fa-circle-nodes text-indigo-500 w-4"></i>Co-expression Network</a></li>
+                    <li><a href="{% url 'genome:variation_browser' %}" class="quick-link flex items-center gap-2 px-4 py-2 text-gray-600"><svg class="adb-ico text-amber-500 w-4" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-popdiv"></use></svg>Population Diversity</a></li>
+                </ul>
+            </div>
+
+            <!-- Cite -->
+            <div class="bg-white rounded-lg border border-gray-200 p-4">
+                <h3 class="text-xs font-semibold text-gray-600 mb-2"><i class="fa-solid fa-quote-left mr-1 text-gray-300"></i>Cite AmaranthusDB</h3>
+                <p class="text-gray-500 leading-relaxed mb-2" style="font-size:12.5px;">
+                    AmaranthusDB (2026). An integrated genomic resource for comparative genomics in <em>Amaranthus</em>.
+                </p>
+                <button onclick="navigator.clipboard.writeText('AmaranthusDB (2026). An integrated genomic resource for comparative genomics in Amaranthus.');this.textContent='Copied!';setTimeout(()=>this.textContent='Copy citation',1500)"
+                    class="text-[11px] text-brand-600 hover:text-brand-500 font-medium cursor-pointer bg-transparent border-0 p-0">
+                    <i class="fa-solid fa-copy mr-1"></i>Copy citation
+                </button>
+            </div>
+
+            <!-- Recent Updates -->
+            <div class="bg-white rounded-lg border border-gray-200 p-4">
+                <h3 class="text-xs font-semibold text-gray-600 mb-3"><i class="fa-solid fa-clock-rotate-left mr-1 text-gray-300"></i>Recent Updates</h3>
+                <div class="space-y-2.5">
+                    {% for u in recent_updates %}
+                    <div class="flex gap-2">
+                        <span class="pulse-dot mt-1"{% if not forloop.first %} style="opacity:{% if forloop.counter == 2 %}.5{% else %}.3{% endif %};"{% endif %}></span>
+                        <div class="text-[11px] text-gray-500"><strong class="text-gray-700">{{ u.date }}</strong> &mdash; <a href="{% url u.url_name %}" class="hover:text-brand-700">{{ u.title }}</a></div>
+                    </div>
+                    {% endfor %}
+                    <a href="{% url 'news_list' %}" class="block text-[11px] text-brand-600 hover:text-brand-500 pt-1">All updates &raquo;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

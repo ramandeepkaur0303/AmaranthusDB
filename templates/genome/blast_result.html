@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}BLAST Results - AmaranthusDB{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="/static/blast-it/css/blastit.css?v=20261203">
+<style>
+    .blast-output { font-family: 'Courier New', monospace; font-size: 11px; white-space: pre-wrap; word-break: break-all; background: #f8f9fa; border: 1px solid #e5e7eb; border-radius: 4px; padding: 12px; max-height: 600px; overflow-y: auto; line-height: 1.5; }
+    #blasterjs-container { min-height: 300px; border: 1px solid #e5e7eb; border-radius: 4px; background: #fff; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-green-700">Home</a> &raquo;
+        <a href="{% url 'genome:blast' %}" class="hover:text-green-700">BLAST Search</a> &raquo;
+        Results (Job {{ job_id }})
+    </div>
+
+    <!-- Results Header -->
+    <div class="border border-gray-200 rounded bg-white mb-4">
+        <div class="bg-green-800 text-white px-4 py-2 flex justify-between items-center">
+            <h1 class="text-sm font-semibold"><svg class="adb-ico mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-blast"></use></svg> BLAST Results</h1>
+            <span class="text-xs text-green-200">Powered by <strong>BLAST-IT</strong> / NCBI BLAST+</span>
+        </div>
+        <div class="px-4 py-2 bg-gray-50 border-b border-gray-200 flex items-center gap-4 text-xs text-gray-600">
+            <span><strong>Job ID:</strong> {{ job_id }}</span>
+            <a href="{% url 'genome:blast' %}" class="text-green-700 hover:underline"><i class="fa-solid fa-arrow-left mr-1"></i> New Search</a>
+        </div>
+    </div>
+
+    <!-- Visual Results (BlasterJS) -->
+    {% if blast_xml %}
+    <div class="border border-gray-200 rounded bg-white mb-4">
+        <div class="bg-gray-50 border-b border-gray-200 px-4 py-2 flex justify-between items-center">
+            <h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-chart-bar mr-1 text-blue-500"></i> Visual Results</h2>
+            <span class="text-[10px] text-gray-400">BlasterJS Visualization</span>
+        </div>
+        <div class="p-4">
+            <div id="blasterjs-container">
+                <div id="blast-multiple-alignments"></div>
+                <div id="blast-alignments-table"></div>
+                <div id="blast-single-alignment"></div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Text Results -->
+    <div class="border border-gray-200 rounded bg-white mb-4">
+        <div class="bg-gray-50 border-b border-gray-200 px-4 py-2 flex justify-between items-center">
+            <h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-file-lines mr-1 text-gray-400"></i> Text Output</h2>
+            <button onclick="copyResults()" class="text-xs text-green-700 hover:underline"><i class="fa-solid fa-copy mr-1"></i> Copy</button>
+        </div>
+        <div class="p-4">
+            {% if 'No hits found' in blast_output %}
+            <div class="mb-4 border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                No significant matches were found. For a repeat-rich genomic interval, repeat the nucleotide search with low-complexity masking unchecked.
+            </div>
+            {% endif %}
+            <div class="blast-output" id="blast-text-output">{{ blast_output }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden XML for BlasterJS -->
+<textarea id="blast-xml-data" style="display:none">{{ blast_xml }}</textarea>
+
+<script src="/static/blast-it/js/blaster.js"></script>
+<script>
+function copyResults() {
+    var text = document.getElementById('blast-text-output').textContent;
+    navigator.clipboard.writeText(text).then(function() {
+        alert('Results copied to clipboard.');
+    });
+}
+
+// Initialize BlasterJS if XML data present
+document.addEventListener('DOMContentLoaded', function() {
+    var xmlField = document.getElementById('blast-xml-data');
+    var xmlData = xmlField ? xmlField.value : '';
+    if (xmlData && xmlData.trim().length > 100 && typeof window.BlasterJS === 'function') {
+        try {
+            new window.BlasterJS({
+                string: xmlData,
+                multipleAlignments: "blast-multiple-alignments",
+                alignmentsTable: "blast-alignments-table",
+                singleAlignment: "blast-single-alignment"
+            });
+        } catch(e) {
+            console.log('BlasterJS init error:', e);
+        }
+    }
+});
+</script>
+{% endblock %}

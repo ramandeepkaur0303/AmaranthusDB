@@ -1,0 +1,382 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}{{ family.og.og_id }} · Gene family - AmaranthusDB{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* Category colours (validated for colour-blind separation): core green, soft-core blue, shell amber, private red. */
+    .pg { --core:#6dbf94; --softcore:#78aeea; --shell:#f4bf4f; --private:#f08282; --ink:#1f2937; --ink2:#4b5563; }
+    .pg .sw { display:inline-block; width:10px; height:10px; border-radius:3px; flex-shrink:0; }
+    .pg .sw.core{background:var(--core)} .pg .sw.softcore{background:var(--softcore)} .pg .sw.shell{background:var(--shell)} .pg .sw.private{background:var(--private)}
+    .pg .card { background:#fff; border:1px solid #e5e7eb; border-radius:10px; }
+    .pg .card-h { padding:16px 20px 0; }
+    .pg .card-h h2 { font-size:16px; font-weight:600; color:var(--ink); }
+    .pg .card-h p { font-size:13px; color:var(--ink2); margin-top:2px; }
+    .pg .seg { display:inline-flex; background:rgba(255,255,255,.12); border-radius:8px; padding:3px; }
+    .pg .seg a { padding:6px 14px; border-radius:6px; font-size:13px; font-weight:600; color:rgba(255,255,255,.8); }
+    .pg .seg a.on { background:#fff; color:#166f45; box-shadow:0 1px 2px rgba(0,0,0,.08); }
+    .pg .tile { border:1px solid #e5e7eb; border-radius:10px; padding:14px 16px; background:#fff; transition:border-color .15s, box-shadow .15s; display:block; }
+    .pg .tile:hover { border-color:#b7d7c3; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+    .pg .tile.on { border-color:#166f45; box-shadow:0 0 0 1px #166f45; }
+    .pg .tile .v { font-size:21px; font-weight:600; color:var(--ink); line-height:1.2; }
+    .pg .bigbar { display:flex; gap:2px; height:28px; }
+    .pg .bigbar span { border-radius:4px; font-size:12px; font-weight:600; display:flex; align-items:center; padding-left:8px; white-space:nowrap; }
+    .pg .tnum { font-variant-numeric: tabular-nums; }
+    .pg svg text { font-family: Inter, system-ui, sans-serif; }
+    .pg .strip { display:inline-flex; gap:2px; vertical-align:middle; }
+    .pg .strip span { width:10px; height:14px; border-radius:2px; }
+    #pg-tip { position:fixed; pointer-events:none; z-index:60; background:#111827; color:#f9fafb; font-size:12px; line-height:1.45; padding:7px 10px; border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,.15); display:none; max-width:300px; }
+    #pg-tip .m { color:#9ca3af; }
+    .pg .fv-tabs { display:flex; gap:4px; flex-wrap:wrap; padding:12px 20px 0; border-bottom:1px solid #e5e7eb; }
+    .pg .fv-tabs button { padding:8px 14px; font-size:13px; font-weight:600; color:var(--ink2); border-bottom:2px solid transparent; margin-bottom:-1px; }
+    .pg .fv-tabs button.on { color:#166f45; border-color:#166f45; }
+    .pg .fv-tabs button:disabled { color:#c4c9c6; cursor:default; }
+    .pg .fv-box { overflow:auto; max-height:900px; border:1px solid #eef0ee; border-radius:8px; background:#fcfdfc; }
+    .pg .fv-legend { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:14px; color:var(--ink2); }
+    .pg .fv-legend i.d { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+    .pg .fv-btn { border:1px solid #d1d5db; background:#fff; color:#4b5563; padding:4px 10px; font-size:12px; font-weight:600; border-radius:6px; }
+    .pg .fv-btn.on { background:#166f45; border-color:#166f45; color:#fff; }
+    .pg #fv-tree .node { cursor:pointer; }
+    .pg #fv-tree a text:hover { text-decoration:underline; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pg max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-sm text-gray-500 mb-4">
+        <a href="/" class="hover:text-green-700">Home</a> &raquo; <a href="{{ back_url }}" class="hover:text-green-700">Pangenome Browser</a> &raquo; {{ family.og.og_id }}
+    </div>
+
+    <div class="card mb-4 overflow-hidden">
+        <div class="page-title-bar px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-white font-bold text-sm"><svg class="adb-ico text-brand-600 mr-1.5" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-pangenome"></use></svg>Gene family {{ family.og.og_id }}</h1>
+        </div>
+    </div>
+
+    <div class="card mb-4 overflow-hidden" id="family">
+        <div class="card-h flex justify-between items-start pb-3 border-b border-gray-100">
+            <div>
+                <h2>{{ family.og.og_id }}{% if family.query_gene %} <span class="font-normal text-gray-500">· contains {{ family.query_gene }}</span>{% endif %}</h2>
+                <p class="flex flex-wrap gap-x-4 gap-y-1 mt-1">
+                    <span>{{ family.og.n_genes|intcomma }} genes</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="sw {{ family.cat_species }}"></span>{{ family.cat_species|capfirst }} · {{ family.og.n_species }}/{{ stats.n_species }} species</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="sw {{ family.cat_assembly }}"></span>{{ family.cat_assembly|capfirst }} · {{ family.og.n_assemblies }}/{{ stats.n_assemblies }} assemblies</span>
+                    {% if not family.og.assigned %}<span class="text-gray-400">unassigned single gene</span>{% endif %}
+                </p>
+            </div>
+            <a href="{{ back_url }}" class="text-sm text-gray-500 hover:text-green-700 whitespace-nowrap">&laquo; Back to Pangenome Browser</a>
+        </div>
+        {% if family_viz %}
+        <div class="fv-tabs" role="tablist">
+            <button type="button" data-v="tree" {% if not family_viz.tree %}disabled title="OrthoFinder did not build a gene tree for this family (too few genes)"{% endif %}>Gene tree</button>
+            <button type="button" data-v="copy">Copy number</button>
+            <button type="button" data-v="struct">Gene structures</button>
+        </div>
+        <div class="p-5">
+            <div data-panel="tree" hidden>
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <div class="fv-legend" id="fv-tree-legend"></div>
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex"><button type="button" class="fv-btn on" data-len="1" style="border-radius:6px 0 0 6px">Branch lengths</button><button type="button" class="fv-btn" data-len="0" style="border-radius:0 6px 6px 0;border-left:0">Aligned</button></span>
+                        <button type="button" class="fv-btn" id="fv-expand">Expand all</button>
+                    </div>
+                </div>
+                <div class="fv-box"><svg id="fv-tree" class="block"></svg></div>
+                <p class="text-sm text-gray-500 mt-2"><span class="inline-block w-2.5 h-2.5 rotate-45 align-middle mr-1" style="background:#dc2626"></span>Gene duplication (OrthoFinder, support ≥ 0.5); other branch points are speciation events. Click a branch point to collapse or expand it; a triangle stands for collapsed genes. Click a gene to open its page.</p>
+            </div>
+            <div data-panel="copy" hidden>
+                <div class="fv-box" style="max-height:none"><svg id="fv-copy" class="block"></svg></div>
+                <p class="text-sm text-gray-500 mt-2">Genes in this family in each assembly, with assemblies ordered by the OrthoFinder species tree.</p>
+            </div>
+            <div data-panel="struct" hidden>
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <div class="fv-legend">
+                        <span><svg width="26" height="10" class="inline align-middle mr-1"><rect x="1" y="1" width="24" height="8" rx="1.5" fill="#166f45"/></svg>Coding exon (CDS)</span>
+                        <span><svg width="26" height="10" class="inline align-middle mr-1"><rect x="1" y="2.5" width="24" height="5" rx="1" fill="#a6e0c1"/></svg>UTR / non-coding exon</span>
+                        <span><svg width="26" height="10" class="inline align-middle mr-1"><line x1="1" x2="25" y1="5" y2="5" stroke="#9ca3af" stroke-width="1.5"/></svg>Intron</span>
+                    </div>
+                    <span class="inline-flex"><button type="button" class="fv-btn on" data-scale="bp" style="border-radius:6px 0 0 6px">Same scale (bp)</button><button type="button" class="fv-btn" data-scale="fit" style="border-radius:0 6px 6px 0;border-left:0">Fit each gene</button></span>
+                </div>
+                <div class="fv-box"><svg id="fv-struct" class="block"></svg></div>
+                <p class="text-sm text-gray-500 mt-2">Primary transcript of each gene as annotated, drawn 5′ → 3′ (minus-strand genes flipped), in gene-tree order.{% if family_viz.n_members > family_viz.cap %} Showing the first {{ family_viz.cap }} of {{ family_viz.n_members|intcomma }} genes.{% endif %}</p>
+            </div>
+        </div>
+        <div class="px-5 py-2.5 border-t border-gray-100 bg-gray-50 text-sm font-semibold text-gray-600">Members by assembly</div>
+        {% endif %}
+        <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead><tr class="bg-gray-50 text-left text-gray-600"><th class="px-5 py-2 font-semibold w-80">Assembly</th><th class="px-4 py-2 font-semibold text-right w-16">Genes</th><th class="px-4 py-2 font-semibold">Gene IDs</th></tr></thead>
+            <tbody class="divide-y divide-gray-100">
+                {% for g in family.groups %}
+                <tr class="{% if not g.genes %}text-gray-300{% endif %}">
+                    <td class="px-5 py-1.5 whitespace-nowrap">{{ g.asm.full_display_name }}</td>
+                    <td class="px-4 py-1.5 text-right tnum">{{ g.genes|length }}</td>
+                    <td class="px-4 py-1.5">{% for gene in g.genes %}<a href="{% url 'genome:gene_detail' gene.gene_id %}" class="text-green-700 hover:underline font-mono mr-2">{{ gene.gene_id }}</a>{% empty %}absent{% endfor %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+    <p class="text-sm text-gray-500">
+        Gene families: OrthoFinder orthogroups ({{ stats.method }}), one protein per gene. Unassigned genes count as private.
+    </p>
+</div>
+<div id="pg-tip"></div>
+{% if family_viz %}{{ family_viz|json_script:"famViz" }}{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    // One shared tooltip for every element carrying data-tip.
+    // One shared tooltip for every element carrying data-tip.
+    var tip = document.getElementById('pg-tip');
+    document.addEventListener('mousemove', function (ev) {
+        var t = ev.target.closest && ev.target.closest('[data-tip]');
+        if (!t) { tip.style.display = 'none'; return; }
+        tip.innerHTML = t.getAttribute('data-tip'); tip.style.display = 'block';
+        var x = ev.clientX + 14, y = ev.clientY + 14;
+        if (x + tip.offsetWidth > window.innerWidth - 8) x = ev.clientX - tip.offsetWidth - 14;
+        tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    });
+})();
+</script>
+<script>
+// Gene-family views: gene tree, copy number on the species tree, gene structures.
+(function () {
+    var el = document.getElementById('famViz');
+    if (!el) return;
+    var D = JSON.parse(el.textContent);
+    var GURL = "{% url 'genome:gene_detail' 'GENEID' %}";
+    var INK = '#1f2937', INK2 = '#4b5563', MUTED = '#9ca3af', LINE = '#6b7280', DUP = '#dc2626';
+    var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+    var geneUrl = function (id) { return GURL.replace('GENEID', encodeURIComponent(id)); };
+    var shortSp = function (name) { var p = name.split(' '); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : name; };
+
+    // Draw every figure about 35% larger than its drawing units, but never wider than the card (no sideways scrolling).
+    var ZOOM = 1.35;
+    function fitSize(svg, w, h) {
+        var card = document.getElementById('family'), avail = card ? card.clientWidth - 44 : w * ZOOM;
+        var z = Math.max(1, Math.min(ZOOM, avail / w));
+        svg.setAttribute('width', Math.round(w * z)); svg.setAttribute('height', Math.round(h * z));
+        svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    }
+
+    // ---- Newick ----
+    function parse(s) {
+        var i = 0, root = null, stack = [], cur = null;
+        function readName() { var j = i; while (i < s.length && ',():;'.indexOf(s[i]) < 0) i++; return s.slice(j, i); }
+        while (i < s.length) {
+            var c = s[i];
+            if (c === '(') { var n = {children: [], len: 0, name: ''}; if (cur) cur.children.push(n); stack.push(n); cur = n; i++; }
+            else if (c === ',') { i++; }
+            else if (c === ')') { i++; var done = stack.pop(); done.name = readName(); if (s[i] === ':') { i++; done.len = parseFloat(readName()) || 0; } cur = stack[stack.length - 1] || null; root = done; }
+            else if (c === ';') { i++; }
+            else { var leaf = {name: readName(), len: 0, children: []}; if (s[i] === ':') { i++; leaf.len = parseFloat(readName()) || 0; } if (cur) cur.children.push(leaf); else root = leaf; }
+        }
+        return root;
+    }
+    function leaves(n, out) { out = out || []; if (!n.children.length) out.push(n); else n.children.forEach(function (c) { leaves(c, out); }); return out; }
+
+    // ---- Species colours, in species-tree order ----
+    var stree = D.species_tree ? parse(D.species_tree) : null;
+    var asmOrder = stree ? leaves(stree).map(function (l) { return l.name.replace(/^a/, ''); }) : Object.keys(D.asm_labels);
+    var spOrder = [];
+    asmOrder.forEach(function (a) { var sp = D.asm_species[a]; if (sp && spOrder.indexOf(sp) < 0) spOrder.push(sp); });
+    Object.keys(D.asm_species).forEach(function (a) { var sp = D.asm_species[a]; if (spOrder.indexOf(sp) < 0) spOrder.push(sp); });
+    var PAL = ['#2f6fd0', '#e0702c', '#1a9a6c', '#c8407e', '#8a55c9', '#0f97a8', '#b8921a', '#5d7682', '#d94848', '#4f8a2c', '#8b5a2b', '#6366f1'];
+    var SPC = {}; spOrder.forEach(function (sp, k) { SPC[sp] = PAL[k % PAL.length]; });
+
+    // ---- Tabs ----
+    var tabs = document.querySelectorAll('.fv-tabs button'), drawn = {};
+    function show(v) {
+        tabs.forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-selected', b.dataset.v === v); });
+        document.querySelectorAll('[data-panel]').forEach(function (p) { p.hidden = p.dataset.panel !== v; });
+        if (!drawn[v]) { drawn[v] = true; ({tree: drawTree, copy: drawCopy, struct: drawStruct})[v](); }
+    }
+    tabs.forEach(function (b) { b.addEventListener('click', function () { if (!b.disabled) show(b.dataset.v); }); });
+
+    // ---- 1. Gene tree ----
+    var T = null, useLen = true;
+    function setupTree() {
+        T = parse(D.tree.newick);
+        var dups = {}; (D.tree.duplications || []).forEach(function (d) { dups[d.node] = d; });
+        (function walk(n, parent) {
+            n.parent = parent; n.dup = dups[n.name] || null;
+            if (!n.children.length) {
+                n.gene = D.tree.leaf_map[n.name] || n.name;
+                var m = D.members[n.gene] || {}; n.m = m; n.sp = m.species || '';
+            }
+            n.children.forEach(function (c) { walk(c, n); });
+            if (n.children.length) {
+                var all = leaves(n), sps = {}; all.forEach(function (l) { sps[l.sp] = 1; });
+                n.nLeaves = all.length; n.oneSp = Object.keys(sps).length === 1 ? all[0].sp : null;
+            }
+        })(T, null);
+        // Large trees start with single-species clades collapsed.
+        if (leaves(T).length > 150) (function auto(n) {
+            if (!n.children.length) return;
+            if (n !== T && n.oneSp && n.nLeaves >= 3) { n.collapsed = true; return; }
+            n.children.forEach(auto);
+        })(T);
+        var present = {}; leaves(T).forEach(function (l) { if (l.sp) present[l.sp] = 1; });
+        document.getElementById('fv-tree-legend').innerHTML = spOrder.filter(function (sp) { return present[sp]; })
+            .map(function (sp) { return '<span><i class="d" style="background:' + SPC[sp] + '"></i><em>' + esc(shortSp(sp)) + '</em></span>'; }).join('');
+    }
+    function drawTree() {
+        if (!D.tree) return;
+        if (!T) setupTree();
+        var svg = document.getElementById('fv-tree'), rowH = 17, top = 14, left = 14, treeW = 380;
+        // y positions of visible rows
+        var rows = 0;
+        (function lay(n) {
+            if (!n.children.length || n.collapsed) { n.y = top + rows * rowH + rowH / 2; rows++; return; }
+            n.children.forEach(lay);
+            n.y = (n.children[0].y + n.children[n.children.length - 1].y) / 2;
+        })(T);
+        // x positions
+        var maxD = 0;
+        (function depth(n, d) { n.d = d + (n === T ? 0 : (useLen ? n.len : 1)); maxD = Math.max(maxD, n.d); if (!n.collapsed) n.children.forEach(function (c) { depth(c, n.d); }); })(T, 0);
+        if (!useLen) { // cladogram: leaves aligned at the right
+            (function h(n) { n.h = (!n.children.length || n.collapsed) ? 0 : 1 + Math.max.apply(null, n.children.map(h)); return n.h; })(T);
+            maxD = T.h; (function setD(n) { n.d = maxD - n.h; if (!n.collapsed) n.children.forEach(setD); })(T);
+        }
+        var X = function (d) { return left + (maxD ? d / maxD : 0) * treeW; };
+        var s = '', labX = left + treeW + 12, maxLab = 0;
+        (function draw(n) {
+            var x = X(n.d);
+            if (n.parent) s += '<path d="M' + X(n.parent.d) + ',' + n.y + 'H' + x + '" stroke="' + LINE + '" stroke-width="1.2" fill="none"/>';
+            if (n.children.length && !n.collapsed) {
+                var ys = n.children.map(function (c) { return c.y; });
+                s += '<path d="M' + x + ',' + Math.min.apply(null, ys) + 'V' + Math.max.apply(null, ys) + '" stroke="' + LINE + '" stroke-width="1.2" fill="none"/>';
+                n.children.forEach(draw);
+            }
+            if (n.collapsed) {
+                var xr = labX - 14, c = n.oneSp ? SPC[n.oneSp] : MUTED;
+                s += '<path class="node" data-id="' + esc(n.name) + '" d="M' + x + ',' + n.y + 'L' + xr + ',' + (n.y - rowH * 0.4) + 'L' + xr + ',' + (n.y + rowH * 0.4) + 'Z" fill="' + c + '" fill-opacity=".35" stroke="' + c + '" data-tip="' + esc('<b>' + n.nLeaves + ' genes collapsed</b><br>' + (n.oneSp ? '<i>' + shortSp(n.oneSp) + '</i>' : 'several species') + '<br><span class=m>click to expand</span>') + '"/>';
+                var lab = n.nLeaves + ' genes · ' + (n.oneSp ? shortSp(n.oneSp) : 'several species');
+                s += '<text x="' + labX + '" y="' + (n.y + 4) + '" font-size="11.5" fill="' + INK2 + '" font-style="' + (n.oneSp ? 'italic' : 'normal') + '">' + esc(lab) + '</text>';
+                maxLab = Math.max(maxLab, lab.length * 6.4);
+            } else if (!n.children.length) {
+                var q = D.query && n.gene.toLowerCase() === D.query.toLowerCase();
+                var asm = n.m.asm_label || '';
+                if (q) s += '<rect x="' + (labX - 4) + '" y="' + (n.y - rowH / 2 + 1) + '" width="' + (n.gene.length * 6.6 + asm.length * 6 + 40) + '" height="' + (rowH - 2) + '" rx="3" fill="#fef3c7"/>';
+                s += '<path d="M' + x + ',' + n.y + 'H' + (labX - 8) + '" stroke="#e5e7eb" stroke-dasharray="2 3"/>';
+                s += '<circle cx="' + (labX - 4) + '" cy="' + n.y + '" r="4" fill="' + (SPC[n.sp] || MUTED) + '"/>';
+                s += '<a href="' + geneUrl(n.gene) + '"><text x="' + (labX + 6) + '" y="' + (n.y + 4) + '" font-size="11.5" fill="' + INK + '" font-weight="' + (q ? 700 : 400) + '" data-tip="' + esc('<b>' + n.gene + '</b><br>' + asm + (n.m.desc ? '<br><span class=m>' + n.m.desc + '</span>' : '')) + '">' + esc(n.gene) +
+                     '<tspan fill="' + MUTED + '" font-size="10.5">  ' + esc(asm) + '</tspan></text></a>';
+                maxLab = Math.max(maxLab, n.gene.length * 6.6 + asm.length * 6 + 30);
+            }
+            if (n.children.length && !n.collapsed || n.collapsed) {
+                if (n.dup) s += '<rect class="node" data-id="' + esc(n.name) + '" x="' + (x - 4.5) + '" y="' + (n.y - 4.5) + '" width="9" height="9" transform="rotate(45 ' + x + ' ' + n.y + ')" fill="' + DUP + '" data-tip="' + esc('<b>Gene duplication</b><br>support ' + n.dup.support.toFixed(2) + ' · ' + n.dup.type.toLowerCase() + '<br><span class=m>click to ' + (n.collapsed ? 'expand' : 'collapse') + '</span>') + '"/>';
+                else if (!n.collapsed && n !== T) s += '<circle class="node" data-id="' + esc(n.name) + '" cx="' + x + '" cy="' + n.y + '" r="3" fill="#fff" stroke="' + LINE + '" data-tip="' + esc('<b>Speciation</b><br>' + n.nLeaves + ' genes below<br><span class=m>click to collapse</span>') + '"/>';
+            }
+        })(T);
+        var w = Math.max(760, labX + maxLab + 20), h = top * 2 + rows * rowH;
+        fitSize(svg, w, h);
+        svg.innerHTML = s;
+    }
+    var treeSvg = document.getElementById('fv-tree');
+    if (treeSvg) treeSvg.addEventListener('click', function (ev) {
+        var t = ev.target.closest('.node'); if (!t) return;
+        var id = t.getAttribute('data-id');
+        (function find(n) { if (n.name === id && n.children.length) { n.collapsed = !n.collapsed; return true; } return n.children.some(find); })(T);
+        document.getElementById('pg-tip').style.display = 'none';
+        drawTree();
+    });
+    document.querySelectorAll('[data-len]').forEach(function (b) { b.addEventListener('click', function () {
+        useLen = b.dataset.len === '1'; document.querySelectorAll('[data-len]').forEach(function (x) { x.classList.toggle('on', x === b); }); drawTree();
+    }); });
+    var ex = document.getElementById('fv-expand');
+    if (ex) ex.addEventListener('click', function () { (function op(n) { n.collapsed = false; n.children.forEach(op); })(T); drawTree(); });
+
+    // ---- 2. Copy number along the species tree ----
+    function drawCopy() {
+        var svg = document.getElementById('fv-copy'), rowH = 26, top = 30, treeW = 150, labX = treeW + 24, barW = 320;
+        var longest = Math.max.apply(null, Object.keys(D.asm_labels).map(function (a) { return D.asm_labels[a].length; }));
+        var barX = labX + 20 + longest * 6.3;
+        var st = stree, rows = 0, maxD = 0;
+        (function lay(n) { if (!n.children.length) { n.y = top + rows * rowH + rowH / 2; rows++; return; } n.children.forEach(lay); n.y = (n.children[0].y + n.children[n.children.length - 1].y) / 2; })(st);
+        (function h(n) { n.h = n.children.length ? 1 + Math.max.apply(null, n.children.map(h)) : 0; return n.h; })(st);
+        var X = function (n) { return 10 + (1 - n.h / st.h) * treeW; };
+        var counts = D.counts, maxN = 1; Object.keys(counts).forEach(function (k) { maxN = Math.max(maxN, counts[k]); });
+        var s = '<text x="' + labX + '" y="16" font-size="11" fill="' + MUTED + '" font-weight="600">ASSEMBLY</text><text x="' + barX + '" y="16" font-size="11" fill="' + MUTED + '" font-weight="600">GENES IN THIS FAMILY</text>';
+        (function draw(n) {
+            var x = X(n);
+            if (n.children.length) {
+                var ys = n.children.map(function (c) { return c.y; });
+                s += '<path d="M' + x + ',' + Math.min.apply(null, ys) + 'V' + Math.max.apply(null, ys) + '" stroke="' + LINE + '" fill="none"/>';
+                n.children.forEach(function (c) { s += '<path d="M' + x + ',' + c.y + 'H' + X(c) + '" stroke="' + LINE + '" fill="none"/>'; draw(c); });
+            } else {
+                var a = n.name.replace(/^a/, ''), lab = D.asm_labels[a] || n.name, sp = D.asm_species[a] || '', k = counts[a] || 0;
+                if (Math.round((n.y - top - rowH / 2) / rowH) % 2 === 0) s += '<rect x="' + (labX - 6) + '" y="' + (n.y - rowH / 2) + '" width="' + (barX + barW + 60 - labX) + '" height="' + rowH + '" fill="#f4f7f5"/>';
+                s += '<path d="M' + x + ',' + n.y + 'H' + (labX - 8) + '" stroke="#e5e7eb" stroke-dasharray="2 3"/>';
+                s += '<circle cx="' + (labX - 2) + '" cy="' + n.y + '" r="4" fill="' + (SPC[sp] || MUTED) + '"/>';
+                var parts = lab.split(': ');
+                s += '<text x="' + (labX + 8) + '" y="' + (n.y + 4) + '" font-size="12" fill="' + INK + '"><tspan font-style="italic">' + esc(parts[0]) + '</tspan>' + (parts[1] ? '<tspan fill="' + INK2 + '"> ' + esc(parts[1]) + '</tspan>' : '') + '</text>';
+                var bw = k ? Math.max(3, k / maxN * barW) : 0;
+                s += '<rect x="' + barX + '" y="' + (n.y - 7) + '" width="' + barW + '" height="14" fill="transparent" data-tip="' + esc('<b>' + lab + '</b><br>' + (k ? k + (k === 1 ? ' gene' : ' genes') : 'absent')) + '"/>';
+                if (k) s += '<rect x="' + barX + '" y="' + (n.y - 6) + '" width="' + bw + '" height="12" rx="3" fill="#3baa72" pointer-events="none"/>';
+                else s += '<line x1="' + barX + '" x2="' + (barX + 14) + '" y1="' + n.y + '" y2="' + n.y + '" stroke="' + MUTED + '" stroke-width="1.5" pointer-events="none"/>';
+                s += '<text x="' + (barX + (k ? bw + 7 : 20)) + '" y="' + (n.y + 4) + '" font-size="12" fill="' + (k ? INK : MUTED) + '" font-weight="' + (k ? 600 : 400) + '" pointer-events="none" style="font-variant-numeric:tabular-nums">' + (k ? k : 'absent') + '</text>';
+            }
+        })(st);
+        var w = barX + barW + 70, h = top + Object.keys(D.asm_labels).length * rowH + 10;
+        fitSize(svg, w, h);
+        svg.innerHTML = s;
+    }
+
+    // ---- 3. Gene structures ----
+    var scaleMode = 'bp';
+    function drawStruct() {
+        var svg = document.getElementById('fv-struct'), rowH = 24, top = 30, labW = 0, drawW = 820;
+        var G = D.structures.map(function (g) {
+            var ex = g.exons.length ? g.exons : g.cds;
+            var lo = Math.min.apply(null, [g.start].concat(ex.map(function (e) { return e[0]; })));
+            var hi = Math.max.apply(null, [g.end].concat(ex.map(function (e) { return e[1]; })));
+            var minus = g.strand === '-' || g.strand === -1 || g.strand === '-1';
+            var rel = function (a, b) { return minus ? [hi - b, hi - a] : [a - lo, b - lo]; };
+            var m = D.members[g.id] || {};
+            labW = Math.max(labW, g.id.length * 6.6);
+            return {id: g.id, sp: m.species || '', asm: m.asm_label || '', len: hi - lo + 1, ex: ex.map(function (e) { return rel(e[0], e[1]); }), cds: g.cds.map(function (e) { return rel(e[0], e[1]); }), nCds: g.cds.length};
+        });
+        labW = Math.min(labW, 240) + 24;
+        var maxLen = Math.max.apply(null, G.map(function (g) { return g.len; }).concat([1]));
+        var x0 = labW + 10, s = '';
+        // bp axis (same-scale mode)
+        if (scaleMode === 'bp') {
+            var step = Math.pow(10, Math.floor(Math.log10(maxLen))); if (maxLen / step < 3) step /= 2; if (maxLen / step > 8) step *= 2;
+            for (var t = 0; t <= maxLen; t += step) {
+                var x = x0 + t / maxLen * drawW;
+                s += '<line x1="' + x + '" x2="' + x + '" y1="' + (top - 6) + '" y2="' + (top + G.length * rowH) + '" stroke="#eef0ee"/><text x="' + x + '" y="' + (top - 10) + '" font-size="10" fill="' + MUTED + '" text-anchor="middle">' + (t >= 1000 ? (t / 1000) + ' kb' : t + ' bp') + '</text>';
+            }
+        }
+        G.forEach(function (g, i) {
+            var y = top + i * rowH + rowH / 2, sc = drawW / (scaleMode === 'bp' ? maxLen : g.len);
+            var q = D.query && g.id.toLowerCase() === D.query.toLowerCase();
+            if (q) s += '<rect x="0" y="' + (y - rowH / 2 + 1) + '" width="' + (x0 + drawW + 10) + '" height="' + (rowH - 2) + '" rx="3" fill="#fef3c7"/>';
+            s += '<circle cx="10" cy="' + y + '" r="4" fill="' + (SPC[g.sp] || MUTED) + '"/>';
+            s += '<a href="' + geneUrl(g.id) + '"><text x="20" y="' + (y + 4) + '" font-size="11.5" fill="' + INK + '" font-weight="' + (q ? 700 : 400) + '" data-tip="' + esc('<b>' + g.id + '</b><br>' + g.asm) + '">' + esc(g.id) + '</text></a>';
+            var tipT = esc('<b>' + g.id + '</b><br>' + g.asm + '<br>' + g.len.toLocaleString() + ' bp · ' + g.ex.length + ' exons' + (g.nCds ? ' · ' + g.nCds + ' CDS parts' : ''));
+            s += '<g data-tip="' + tipT + '"><rect x="' + x0 + '" y="' + (y - 8) + '" width="' + (g.len * sc) + '" height="16" fill="transparent"/>';
+            s += '<line x1="' + x0 + '" x2="' + (x0 + g.len * sc) + '" y1="' + y + '" y2="' + y + '" stroke="' + MUTED + '" stroke-width="1.5"/>';
+            g.ex.forEach(function (e) { s += '<rect x="' + (x0 + e[0] * sc) + '" y="' + (y - 3.5) + '" width="' + Math.max(1, (e[1] - e[0] + 1) * sc) + '" height="7" rx="1" fill="#a6e0c1"/>'; });
+            g.cds.forEach(function (e) { s += '<rect x="' + (x0 + e[0] * sc) + '" y="' + (y - 6) + '" width="' + Math.max(1, (e[1] - e[0] + 1) * sc) + '" height="12" rx="1.5" fill="#166f45"/>'; });
+            s += '</g>';
+        });
+        var w = x0 + drawW + 20, h = top + G.length * rowH + 10;
+        fitSize(svg, w, h);
+        svg.innerHTML = s;
+    }
+    document.querySelectorAll('[data-scale]').forEach(function (b) { b.addEventListener('click', function () {
+        scaleMode = b.dataset.scale; document.querySelectorAll('[data-scale]').forEach(function (x) { x.classList.toggle('on', x === b); }); drawStruct();
+    }); });
+
+    show(D.tree ? 'tree' : 'copy');
+})();
+
+</script>
+{% endblock %}

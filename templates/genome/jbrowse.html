@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}JBrowse Genome Browser - AmaranthusDB{% endblock %}
+
+{% block extra_head %}
+<style>
+    .jbrowse-iframe-wrap { position: relative; width: 100%; height: 75vh; min-height: 500px; border: 1px solid #e5e7eb; border-radius: 0 0 6px 6px; overflow: hidden; background: #fff; }
+    .jbrowse-iframe-wrap iframe { width: 100%; height: 100%; border: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-green-700">Home</a> &raquo; JBrowse Genome Browser
+    </div>
+
+    <div class="border border-gray-200 rounded bg-white">
+        <div class="page-title-bar px-4 py-2 flex justify-between items-center">
+            <h1 class="text-sm font-semibold"><svg class="adb-ico mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-jbrowse"></use></svg> JBrowse2 Genome Browser</h1>
+            <span class="text-xs text-green-200">Powered by <strong>JBrowse 2</strong></span>
+        </div>
+
+        <!-- Assembly selector bar -->
+        <div class="px-4 py-2 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+                <label class="text-xs font-semibold text-gray-600">Assembly:</label>
+                <select id="jbrowse-assembly" class="px-2 py-1 border border-gray-300 rounded text-xs focus:outline-none focus:border-green-500" onchange="switchAssembly()">
+                    <option value="">-- Select --</option>
+                    {% for asm in assemblies %}
+                    {% if asm.jbrowse_available %}
+                    <option value="{{ asm.jbrowse_name }}" data-species="{{ asm.species.name }}" data-name="{{ asm.jbrowse_name }}">
+                        {{ asm.full_display_name }}{% if asm.is_lab_generated %} [Lab-generated]{% endif %}{% for source_link in asm.source_links %} [{{ source_link.label }}]{% endfor %}
+                    </option>
+                    {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex items-center gap-2">
+                <label class="text-xs font-semibold text-gray-600">Location:</label>
+                <input type="text" id="jbrowse-loc" placeholder="e.g. Chr1:1000000..2000000" class="px-2 py-1 border border-gray-300 rounded text-xs w-48 focus:outline-none focus:border-green-500">
+            </div>
+            <button onclick="switchAssembly()" class="px-3 py-1 bg-green-700 text-white rounded text-xs font-semibold hover:bg-green-800">
+                <i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Go
+            </button>
+            <button onclick="openFullscreen()" class="ml-auto px-2 py-1 text-xs text-gray-500 hover:text-green-700" title="Open fullscreen">
+                <i class="fa-solid fa-expand"></i> Fullscreen
+            </button>
+        </div>
+
+        <!-- JBrowse2 iframe -->
+        <div class="jbrowse-iframe-wrap">
+            <iframe id="jbrowse-frame" src="/static/jbrowse2/index.html?config=/genome/jbrowse/config.json" title="JBrowse2 Genome Browser" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <!-- Assembly table -->
+    <div class="border border-gray-200 rounded bg-white mt-4">
+        <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+            <h2 class="text-xs font-semibold text-gray-700">Available Assemblies</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+                <thead>
+                    <tr class="bg-gray-50 text-left text-gray-600">
+                        <th class="px-4 py-2 font-semibold">Species</th>
+                        <th class="px-4 py-2 font-semibold">Assembly</th>
+                        <th class="px-4 py-2 font-semibold">Source</th>
+                        <th class="px-4 py-2 font-semibold">Level</th>
+                        <th class="px-4 py-2 font-semibold text-right">Size (Mb)</th>
+                        <th class="px-4 py-2 font-semibold text-right">Chr</th>
+                        <th class="px-4 py-2 font-semibold text-center">Browse</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    {% for asm in assemblies %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-2"><em>{{ asm.species.name }}</em></td>
+                        <td class="px-4 py-2 font-medium">{{ asm.full_display_name }}</td>
+                        <td class="px-4 py-2">
+                            <div class="flex flex-wrap gap-1">
+                                {% if asm.is_lab_generated %}
+                                <span class="text-amber-700">Lab-generated assembly</span>
+                                {% endif %}
+                                {% for source_link in asm.source_links %}
+                                {% if not forloop.first %}<span class="text-gray-300">/</span>{% endif %}
+                                <a href="{{ source_link.url }}" target="_blank" class="text-blue-600 hover:underline">{{ source_link.label }}</a>
+                                {% empty %}
+                                {% if not asm.is_lab_generated %}<span class="text-gray-400">No source link</span>{% endif %}
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td class="px-4 py-2 text-gray-600">{{ asm.get_assembly_level_display }}</td>
+                        <td class="px-4 py-2 text-gray-600 text-right">{{ asm.genome_size_mb|default:"-" }}</td>
+                        <td class="px-4 py-2 text-gray-600 text-right">{{ asm.num_chromosomes|default:"-" }}</td>
+                        <td class="px-4 py-2 text-center">
+                            {% if asm.jbrowse_available %}
+                            <button onclick="launchAssembly('{{ asm.jbrowse_name }}')" class="text-green-700 hover:text-green-900 font-semibold text-xs">
+                                <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Open
+                            </button>
+                            {% else %}
+                            <span class="text-gray-400">Missing index</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+function switchAssembly() {
+    var sel = document.getElementById('jbrowse-assembly');
+    var loc = document.getElementById('jbrowse-loc').value;
+    var frame = document.getElementById('jbrowse-frame');
+    var baseUrl = '/static/jbrowse2/index.html';
+    var params = ['config=' + encodeURIComponent('/genome/jbrowse/config.json')];
+    if (sel.value) {
+        var name = sel.options[sel.selectedIndex].dataset.name;
+        params.push('assembly=' + encodeURIComponent(name));
+    }
+    if (loc) params.push('loc=' + encodeURIComponent(loc));
+    frame.src = baseUrl + '?' + params.join('&');
+}
+function launchAssembly(slug) {
+    var sel = document.getElementById('jbrowse-assembly');
+    for (var i = 0; i < sel.options.length; i++) {
+        if (sel.options[i].value === slug) { sel.selectedIndex = i; break; }
+    }
+    switchAssembly();
+    document.querySelector('.jbrowse-iframe-wrap').scrollIntoView({behavior: 'smooth'});
+}
+function openFullscreen() {
+    var frame = document.getElementById('jbrowse-frame');
+    if (frame.requestFullscreen) frame.requestFullscreen();
+    else if (frame.webkitRequestFullscreen) frame.webkitRequestFullscreen();
+}
+</script>
+{% endblock %}

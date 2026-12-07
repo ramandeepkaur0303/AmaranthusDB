@@ -1,0 +1,17 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AmaranthusDB Population Genome Browser</title>
+    <link rel="icon" type="image/png" href="{% static 'popamaranth/img/favicons/favicon-32x32.png' %}">
+    <style>html,body,div.jbrowse{margin:0;padding:0;width:100%;height:100%;}</style>
+    <script src="{% static 'popamaranth/dist/main.bundle.js' %}" charset="utf-8"></script>
+</head>
+<body>
+    <div class="jbrowse" id="GenomeBrowser" data-config='"dataRoot": "/genome/variation/popamaranth/data/", "allowCrossOriginDataRoot": false, "cacheBuster": true'>
+        <div id="LoadingScreen" style="padding:50px"><h1>Loading AmaranthusDB population tracks...</h1></div>
+    </div>
+</body>
+</html>

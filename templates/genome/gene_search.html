@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Gene Search - AmaranthusDB{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-brand-600">Home</a> &raquo; Gene Search
+    </div>
+
+    <!-- Search form card -->
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4">
+        <div class="page-title-bar px-4 py-2.5 flex justify-between items-center">
+            <h1 class="text-sm font-semibold"><i class="fa-solid fa-dna text-brand-400 mr-1.5"></i>Gene Search</h1>
+            {% if has_search %}
+            <span class="text-[11px] bg-brand-600 text-white px-2 py-0.5 rounded-full font-semibold">{{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }}</span>
+            {% endif %}
+        </div>
+        <div class="p-4">
+            <form method="get" action="{% url 'genome:gene_search' %}">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Search</label>
+                        <div class="flex">
+                            <span class="inline-flex items-center px-2.5 bg-gray-50 border border-r-0 border-gray-200 rounded-l text-gray-400 text-xs"><i class="fa-solid fa-magnifying-glass"></i></span>
+                            <input type="text" name="q" value="{{ query }}" placeholder="Gene ID, symbol, description, GO term, KEGG..."
+                                class="flex-1 px-3 py-2 border border-gray-200 rounded-r text-xs focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Species</label>
+                        <select name="species" class="w-full px-3 py-2 border border-gray-200 rounded text-xs text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                            <option value="">All Species</option>
+                            {% for sp in species_all %}
+                            <option value="{{ sp.pk }}" {% if species_id == sp.pk|stringformat:"d" %}selected{% endif %}>{{ sp.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Assembly</label>
+                        <select name="assembly" class="w-full px-3 py-2 border border-gray-200 rounded text-xs text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                            <option value="">All Assemblies</option>
+                            {% for asm in assemblies_all %}
+                            <option value="{{ asm.pk }}" {% if assembly_id == asm.pk|stringformat:"d" %}selected{% endif %}>{{ asm.full_display_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded text-xs font-semibold transition">
+                        <i class="fa-solid fa-magnifying-glass mr-1"></i> Search
+                    </button>
+                    <a href="{% url 'genome:gene_search' %}" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded text-xs transition" title="Reset">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> Reset
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if has_search %}
+    {% if page_obj.object_list %}
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+                <thead>
+                    <tr class="bg-gray-50 text-left text-gray-500 uppercase tracking-wider text-[10px] border-b border-gray-200">
+                        <th class="px-4 py-2.5 font-semibold">Gene ID</th>
+                        <th class="px-4 py-2.5 font-semibold">Symbol</th>
+                        <th class="px-4 py-2.5 font-semibold">Species</th>
+                        <th class="px-4 py-2.5 font-semibold">Assembly</th>
+                        <th class="px-4 py-2.5 font-semibold">Chr</th>
+                        <th class="px-4 py-2.5 font-semibold">Location</th>
+                        <th class="px-4 py-2.5 font-semibold">Type</th>
+                        <th class="px-4 py-2.5 font-semibold">Description</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    {% for gene in page_obj %}
+                    <tr class="hover:bg-brand-50/30 transition-colors">
+                        <td class="px-4 py-2.5">
+                            <a href="{% url 'genome:gene_detail' gene.gene_id %}" class="text-brand-700 hover:text-brand-600 font-bold font-mono">{{ gene.gene_id }}</a>
+                        </td>
+                        <td class="px-4 py-2.5 font-semibold text-gray-700">{{ gene.symbol|default:"&mdash;" }}</td>
+                        <td class="px-4 py-2.5 text-gray-500"><em>{{ gene.assembly.species.name }}</em></td>
+                        <td class="px-4 py-2.5 text-gray-500">{{ gene.assembly.full_display_name }}</td>
+                        <td class="px-4 py-2.5 text-gray-500">{{ gene.chromosome.name|default:"&mdash;" }}</td>
+                        <td class="px-4 py-2.5 text-gray-500 font-mono" style="font-size:.7rem;">{{ gene.start }}&ndash;{{ gene.end }} ({{ gene.strand }})</td>
+                        <td class="px-4 py-2.5">
+                            <span class="inline-block bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded text-[10px] font-semibold">{{ gene.gene_type }}</span>
+                        </td>
+                        <td class="px-4 py-2.5 text-gray-500" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ gene.description|default:"&mdash;"|truncatechars:60 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="mt-4 flex items-center justify-center gap-1 flex-wrap">
+        {% if page_obj.has_previous %}
+        <a href="?{{ query_string }}&page=1" class="px-2.5 py-1.5 rounded border border-gray-200 bg-white hover:bg-brand-50 text-gray-600 text-xs">&laquo;&laquo;</a>
+        <a href="?{{ query_string }}&page={{ page_obj.previous_page_number }}" class="px-2.5 py-1.5 rounded border border-gray-200 bg-white hover:bg-brand-50 text-gray-600 text-xs">&laquo; Prev</a>
+        {% endif %}
+        {% for pg in page_obj.paginator.page_range %}
+            {% if pg == page_obj.number %}
+            <span class="px-2.5 py-1.5 rounded border border-brand-600 bg-brand-600 text-white text-xs font-semibold">{{ pg }}</span>
+            {% elif pg >= page_obj.number|add:"-3" and pg <= page_obj.number|add:"3" %}
+            <a href="?{{ query_string }}&page={{ pg }}" class="px-2.5 py-1.5 rounded border border-gray-200 bg-white hover:bg-brand-50 text-gray-600 text-xs">{{ pg }}</a>
+            {% elif pg == 1 or pg == page_obj.paginator.num_pages %}
+            <a href="?{{ query_string }}&page={{ pg }}" class="px-2.5 py-1.5 rounded border border-gray-200 bg-white hover:bg-brand-50 text-gray-600 text-xs">{{ pg }}</a>
+            {% elif pg == page_obj.number|add:"-4" or pg == page_obj.number|add:"4" %}
+            <span class="px-1 text-gray-400 text-xs">&hellip;</span>
+            {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+        <a href="?{{ query_string }}&page={{ page_obj.next_page_number }}" class="px-2.5 py-1.5 rounded border border-gray-200 bg-white hover:bg-brand-50 text-gray-600 text-xs">Next &raquo;</a>
+        <a href="?{{ query_string }}&page={{ page_obj.paginator.num_pages }}" class="px-2.5 py-1.5 rounded border border-gray-200 bg-white hover:bg-brand-50 text-gray-600 text-xs">&raquo;&raquo;</a>
+        {% endif %}
+    </div>
+    <div class="text-center mt-2 text-[11px] text-gray-400">
+        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} &bull; {{ page_obj.paginator.count }} total genes
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="bg-white rounded-lg border border-gray-200 px-4 py-12 text-center">
+        <i class="fa-solid fa-magnifying-glass text-4xl text-gray-200 mb-3 block"></i>
+        <p class="text-sm text-gray-500">No genes found. Try a different search query or adjust your filters.</p>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="bg-white rounded-lg border border-gray-200 px-4 py-12 text-center">
+        <i class="fa-solid fa-magnifying-glass text-4xl text-gray-200 mb-3 block"></i>
+        <p class="text-sm text-gray-500">Search by gene ID, symbol, annotation, or select a filter to view matching genes.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

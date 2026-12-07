@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AmaranthusDB Dotplot Viewer</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f3f4f6;
+            --panel: #ffffff;
+            --panel-soft: #f8fafc;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #dbe1ea;
+            --border-strong: #cbd5e1;
+            --plus: #0f766e;
+            --minus: #b91c1c;
+            --accent: #1d4ed8;
+            --accent-soft: #dbeafe;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Inter', Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+        .page {
+            max-width: 1560px;
+            margin: 0 auto;
+            padding: 18px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 14px;
+        }
+        .header h1 {
+            margin: 0 0 6px;
+            font-size: 18px;
+        }
+        .header p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 11px;
+            max-width: 860px;
+            line-height: 1.45;
+        }
+        .chip-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .chip {
+            padding: 6px 10px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: #fff;
+            font-size: 10px;
+            color: var(--muted);
+        }
+        .toolbar,
+        .stats,
+        .panel,
+        .sidebar {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+        .toolbar {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            gap: 12px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .field.span-2 { grid-column: span 2; }
+        .field label {
+            font-size: 9px;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .field select,
+        .field input,
+        .field button {
+            width: 100%;
+            min-height: 40px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #fff;
+            color: var(--text);
+            font-size: 11px;
+        }
+        .field button {
+            cursor: pointer;
+            font-weight: 700;
+        }
+        .field button.secondary {
+            background: var(--panel-soft);
+        }
+        .field button.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            gap: 12px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        .stat {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--panel-soft);
+            min-height: 84px;
+        }
+        .stat .label {
+            margin-bottom: 6px;
+            font-size: 9px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .stat .value {
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+        .stat .subtle {
+            margin-top: 6px;
+            font-size: 10px;
+            color: var(--muted);
+        }
+        .content {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 360px;
+            gap: 14px;
+            align-items: start;
+        }
+        .panel {
+            padding: 12px;
+        }
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .panel-head h2,
+        .sidebar h2 {
+            margin: 0;
+            font-size: 12px;
+        }
+        .panel-head p,
+        .sidebar .section-note {
+            margin: 0;
+            color: var(--muted);
+            font-size: 10px;
+        }
+        .legend {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            align-items: center;
+            color: var(--muted);
+            font-size: 10px;
+        }
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .swatch {
+            width: 12px;
+            height: 12px;
+            border-radius: 999px;
+        }
+        .plot-wrap {
+            position: relative;
+            width: 100%;
+            min-height: 960px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #fff;
+            overflow: auto;
+        }
+        canvas {
+            display: block;
+            width: 1240px;
+            height: 960px;
+        }
+        #plot-wrap {
+            min-height: 0;
+            overflow: hidden;
+        }
+        #plot {
+            width: 100%;
+            min-width: 0;
+            height: auto;
+        }
+        .message {
+            margin-top: 10px;
+            font-size: 10px;
+            color: var(--muted);
+        }
+        .tooltip {
+            position: absolute;
+            min-width: 220px;
+            max-width: 320px;
+            padding: 10px 12px;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(4px);
+            transition: opacity 0.12s ease, transform 0.12s ease;
+            font-size: 10px;
+            color: var(--text);
+        }
+        .tooltip.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .tooltip strong {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 10px;
+        }
+        .sidebar {
+            padding: 12px;
+            position: sticky;
+            top: 16px;
+        }
+        .sidebar-section + .sidebar-section {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+        .kv {
+            display: grid;
+            grid-template-columns: 110px minmax(0, 1fr);
+            gap: 8px 10px;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+        .kv .key {
+            color: var(--muted);
+        }
+        .mini-note {
+            margin-top: 8px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: var(--panel-soft);
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.4;
+        }
+        .table-wrap {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+            max-height: 360px;
+            overflow-y: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+        }
+        thead th {
+            position: sticky;
+            top: 0;
+            background: var(--panel-soft);
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            font-size: 9px;
+            text-align: left;
+            padding: 9px 10px;
+            border-bottom: 1px solid var(--border);
+        }
+        tbody td {
+            padding: 9px 10px;
+            border-bottom: 1px solid #eef2f7;
+            vertical-align: top;
+        }
+        tbody tr {
+            cursor: pointer;
+        }
+        tbody tr:hover {
+            background: #f8fbff;
+        }
+        tbody tr.active {
+            background: var(--accent-soft);
+        }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 9px;
+            font-weight: 700;
+            border: 1px solid transparent;
+        }
+        .pill.plus {
+            color: var(--plus);
+            background: rgba(15, 118, 110, 0.08);
+            border-color: rgba(15, 118, 110, 0.16);
+        }
+        .pill.minus {
+            color: var(--minus);
+            background: rgba(185, 28, 28, 0.08);
+            border-color: rgba(185, 28, 28, 0.16);
+        }
+        .empty {
+            color: var(--muted);
+            font-size: 10px;
+            padding: 12px 0;
+        }
+        @media (max-width: 1380px) {
+            .toolbar,
+            .stats {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+            .content {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                position: static;
+            }
+        }
+        @media (max-width: 860px) {
+            .toolbar,
+            .stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .field.span-2 {
+                grid-column: span 2;
+            }
+        }
+
+        /* Compact scientific-tool treatment: preserve the plot, reduce dashboard chrome. */
+        :root { --bg: #ffffff; --panel-soft: #f8fafc; --border: #d7dde5; --border-strong: #aab5c2; --accent: #0f5d63; --accent-soft: #e6f2f1; }
+        body { font-family: 'Inter', Arial, Helvetica, sans-serif; }
+        .page { max-width: 1680px; padding: 14px 18px 18px; }
+        .header { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+        .header h1 { font-size: 16px; font-weight: 600; margin-bottom: 3px; }
+        .header p { font-size: 10px; max-width: none; }
+        .chip-row { display: none; }
+        .toolbar, .stats, .panel, .sidebar { border-radius: 0; box-shadow: none; }
+        .toolbar { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; padding: 10px 0 12px; border-width: 0 0 1px; margin-bottom: 12px; }
+        .field { gap: 4px; }
+        .field label, .stat .label, thead th { font-size: 8px; letter-spacing: .06em; }
+        .field select, .field input, .field button { min-height: 31px; padding: 6px 8px; border-radius: 3px; font-size: 10px; }
+        .field button.primary { background: var(--accent); border-color: var(--accent); }
+        .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 0; border-width: 0 0 1px; margin-bottom: 12px; }
+        .stat { min-height: 59px; padding: 8px 10px; border: 0; border-right: 1px solid var(--border); border-radius: 0; background: transparent; }
+        .stat:nth-child(4n) { border-right: 0; }
+        .stat .value { font-size: 12px; font-weight: 600; }
+        .stat .subtle { margin-top: 3px; font-size: 9px; }
+        .content { grid-template-columns: minmax(0, 1fr) 312px; gap: 18px; }
+        .panel { padding: 0; border: 0; }
+        .panel-head { margin: 0 0 7px; }
+        .panel-head h2, .sidebar h2 { font-size: 11px; font-weight: 600; }
+        .panel-head p, .sidebar .section-note, .legend { font-size: 9px; }
+        .plot-wrap { border-radius: 0; border-color: var(--border-strong); }
+        .sidebar { padding: 0 0 0 14px; border-width: 0 0 0 1px; }
+        .sidebar-section + .sidebar-section { margin-top: 11px; padding-top: 11px; }
+        .kv { font-size: 10px; grid-template-columns: 94px minmax(0, 1fr); }
+        .mini-note { padding: 7px 8px; border-radius: 0; font-size: 9px; }
+        .table-wrap { border-radius: 0; max-height: 330px; }
+        tbody td, thead th { padding: 7px 8px; }
+        .tooltip { border-radius: 2px; box-shadow: 0 6px 16px rgba(15, 23, 42, .12); }
+        .swatch { width: 9px; height: 9px; border-radius: 1px; }
+        @media (max-width: 1380px) { .toolbar { grid-template-columns: repeat(4, minmax(0, 1fr)); } .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+        @media (max-width: 860px) { .toolbar, .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stat:nth-child(2n) { border-right: 0; } }
+    
+        /* AmaranthusDB: plot across the full width with the details beneath it; larger text */
+        .content { grid-template-columns: minmax(0, 1fr) !important; gap: 18px !important; }
+        .sidebar { padding: 16px 0 0 0 !important; border-width: 1px 0 0 0 !important; display: grid !important; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 32px; }
+        .sidebar-section + .sidebar-section { margin-top: 0 !important; padding-top: 0 !important; border-top: 0 !important; }
+        .header h1 { font-size: 19px !important; }
+        .header p { font-size: 13px !important; }
+        .field label, .stat .label, thead th, .micro-field label { font-size: 11px !important; }
+        .field select, .field input, .field button, .micro-field input, .micro-controls button { font-size: 13px !important; }
+        .stat .value { font-size: 15px !important; }
+        .stat .subtle { font-size: 12px !important; }
+        .panel-head h2, .sidebar h2 { font-size: 14px !important; }
+        .panel-head p, .sidebar .section-note, .legend { font-size: 12px !important; }
+        .kv { font-size: 13px !important; grid-template-columns: 120px minmax(0, 1fr) !important; }
+        .mini-note { font-size: 12px !important; }
+        td { font-size: 12px !important; }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="header">
+            <div>
+                <h1>AmaranthusDB Dotplot Viewer</h1>
+                <p>Interactive macro-synteny dotplots for local Amaranthus comparisons. Filter by chromosome, orientation, and block size, inspect high-scoring MCScanX blocks, and export the current view.</p>
+                <div class="chip-row">
+                    <span class="chip">Source: local MCScanX outputs</span>
+                    <span class="chip">Points: collinear gene pairs</span>
+                    <span class="chip">Modes: plus and minus orientation</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="toolbar">
+            <div class="field span-2">
+                <label for="pair-search">Find Comparison</label>
+                <input id="pair-search" type="search" placeholder="Search assembly or species name">
+            </div>
+            <div class="field span-2">
+                <label for="pair-select">Comparison</label>
+                <select id="pair-select"></select>
+            </div>
+            <div class="field">
+                <label for="source-select">Source Chromosome</label>
+                <select id="source-select"></select>
+            </div>
+            <div class="field">
+                <label for="target-select">Target Chromosome</label>
+                <select id="target-select"></select>
+            </div>
+            <div class="field">
+                <label for="orientation-select">Orientation</label>
+                <select id="orientation-select">
+                    <option value="all">Plus and Minus</option>
+                    <option value="plus">Plus Only</option>
+                    <option value="minus">Minus Only</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="min-genes">Minimum Block Genes</label>
+                <input id="min-genes" type="number" min="1" step="1" value="10">
+            </div>
+            <div class="field">
+                <label for="max-blocks">Visible Blocks</label>
+                <input id="max-blocks" type="number" min="10" step="10" value="180">
+            </div>
+            <div class="field">
+                <label for="point-size">Point Size</label>
+                <input id="point-size" type="number" min="1" max="6" step="1" value="1">
+            </div>
+            <div class="field">
+                <label for="point-opacity">Point Opacity (%)</label>
+                <input id="point-opacity" type="number" min="5" max="100" step="5" value="70">
+            </div>
+            <div class="field">
+                <label for="highlight-select">Highlight Block</label>
+                <select id="highlight-select">
+                    <option value="">None</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>&nbsp;</label>
+                <button id="reset-btn" class="secondary" type="button">Reset Filters</button>
+            </div>
+            <div class="field">
+                <label>&nbsp;</label>
+                <button id="export-btn" class="primary" type="button">Export PNG</button>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat"><div class="label">Source Assembly</div><div class="value" id="source-name">-</div><div class="subtle" id="source-chr-total">-</div></div>
+            <div class="stat"><div class="label">Target Assembly</div><div class="value" id="target-name">-</div><div class="subtle" id="target-chr-total">-</div></div>
+            <div class="stat"><div class="label">Visible Blocks</div><div class="value" id="block-count">-</div><div class="subtle" id="block-fraction">-</div></div>
+            <div class="stat"><div class="label">Visible Gene Pairs</div><div class="value" id="pair-count">-</div><div class="subtle" id="pair-fraction">-</div></div>
+            <div class="stat"><div class="label">Top Score</div><div class="value" id="top-score">-</div><div class="subtle" id="median-score">-</div></div>
+            <div class="stat"><div class="label">Orientation Mix</div><div class="value" id="orientation-note">-</div><div class="subtle" id="orientation-split">-</div></div>
+            <div class="stat"><div class="label">Hovered Block</div><div class="value" id="hovered-block">-</div><div class="subtle" id="hovered-summary">Move over plot</div></div>
+            <div class="stat"><div class="label">Selected Block</div><div class="value" id="selected-block">-</div><div class="subtle" id="selected-summary">Choose from table or plot</div></div>
+        </div>
+
+        <div class="content">
+            <div class="panel">
+                <div class="panel-head">
+                    <div>
+                        <h2>Genome Dotplot</h2>
+                        <p>Each point is one collinear gene pair. Click near dense regions to inspect the corresponding synteny block.</p>
+                    </div>
+                    <div class="legend">
+                        <span class="legend-item"><span class="swatch" style="background: var(--plus);"></span> Direct collinearity</span>
+                        <span class="legend-item"><span class="swatch" style="background: var(--minus);"></span> Inverted collinearity</span>
+                    </div>
+                </div>
+                <div class="plot-wrap" id="plot-wrap">
+                    <canvas id="plot" width="1240" height="960"></canvas>
+                    <div class="tooltip" id="tooltip"></div>
+                </div>
+                <div class="message" id="message">Loading comparison data...</div>
+            </div>
+
+            <div class="sidebar">
+                <div class="sidebar-section">
+                    <h2>Selection</h2>
+                    <p class="section-note">Focused block details from the current filtered view.</p>
+                    <div class="kv" id="selection-kv"></div>
+                    <div class="mini-note" id="selection-note">No block selected yet.</div>
+                </div>
+                <div class="sidebar-section">
+                    <h2>Hovered Region</h2>
+                    <p class="section-note">Nearest block under the cursor.</p>
+                    <div class="kv" id="hover-kv"></div>
+                </div>
+                <div class="sidebar-section">
+                    <h2>Top Visible Blocks</h2>
+                    <p class="section-note">Sorted by MCScanX score under the current filters.</p>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Pair</th>
+                                    <th>Genes</th>
+                                    <th>Score</th>
+                                    <th>Mode</th>
+                                </tr>
+                            </thead>
+                            <tbody id="block-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Display names for assemblies whose published sequence IDs are accessions (from the genome FASTA headers).
+        // Only the label changes: the data files keep the published IDs.
+        const CHR_DISPLAY_NAMES = {
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364102.1': 'Chr1 (OZ364102.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364103.1': 'Chr2 (OZ364103.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364104.1': 'Chr3 (OZ364104.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364105.1': 'Chr4 (OZ364105.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364106.1': 'Chr5 (OZ364106.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364107.1': 'Chr6 (OZ364107.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364108.1': 'Chr7 (OZ364108.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364109.1': 'Chr8 (OZ364109.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364110.1': 'Chr9 (OZ364110.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364111.1': 'Chr10 (OZ364111.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364112.1': 'Chr11 (OZ364112.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364113.1': 'Chr12 (OZ364113.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364114.1': 'Chr13 (OZ364114.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364115.1': 'Chr14 (OZ364115.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364116.1': 'Chr15 (OZ364116.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364117.1': 'Chr16 (OZ364117.1)',
+        };
+        const chrName = (chr) => CHR_DISPLAY_NAMES[chr] || chr.split('|')[1] || chr;
+        // Short name for labels drawn on the plot (e.g. 'Chr11'); the full name shows on hover.
+        const chrShort = (chr) => chrName(chr).replace(/ \(.*\)$/, '');
+        const SYNTENY_DATA_PATH = '../synteny-data';
+        const ASSEMBLY_LABELS = {
+            Aacanthochiton_AMAAk_hap1: 'A. acanthochiton: AMAAk hap1',
+            Aacanthochiton_AMAAk_hap2: 'A. acanthochiton: AMAAk hap2',
+            Aarenicola_AMAAR_hap1: 'A. arenicola: AMAAR hap1',
+            Aarenicola_AMAAR_hap2: 'A. arenicola: AMAAR hap2',
+            Acruentus_ASM1942575v1: 'A. cruentus: ASM1942575v1',
+            Afloridanus_AMAFD_hap1: 'A. floridanus: AMAFD hap1',
+            Afloridanus_AMAFD_hap2: 'A. floridanus: AMAFD hap2',
+            Ahybridus_ASM4840697v1: 'A. hybridus: ASM4840697v1',
+            Ahybridus_hybridus_contigs_scaffolded_to_hypochondriacus: 'A. hybridus: hypochondriacus-scaffolded contigs',
+            Ahybridus_hybridus_polished_contigs: 'A. hybridus: polished contigs',
+            Ahypochondriacus_Ahypochondriacus_v3: 'A. hypochondriacus: v3',
+            'Apalmeri_Amaranthus_palmeri.hap1.genome.v01': 'A. palmeri: hap1 genome v01',
+            'Apalmeri_Amaranthus_palmeri.hap2.genome.v01': 'A. palmeri: hap2 genome v01',
+            Apalmeri_BASF_male_scaffolds: 'A. palmeri: BASF male scaffolds',
+            'Aretroflexus_Amaranthus_retroflexus.v01': 'A. retroflexus: v01',
+            Aspinosus_AMASP_hap1: 'A. spinosus: AMASP hap1',
+            Aspinosus_AMASP_hap2: 'A. spinosus: AMASP hap2',
+            Atricolor_ASM2621246v1: 'A. tricolor: ASM2621246v1',
+            'Atuberculatus_Amaranthus_tuberculatus.hap1.v01': 'A. tuberculatus: hap1 v01',
+            'Atuberculatus_Amaranthus_tuberculatus.hap2.v01': 'A. tuberculatus: hap2 v01',
+            Atuberculatus_Male_WH_Chromosomes: 'A. tuberculatus: Male WH chromosomes',
+            Atuberculatus_Male_WH_haplotype_contigs: 'A. tuberculatus: Male WH haplotype contigs',
+        };
+        let PAIRS = [];
+
+        const state = {
+            currentPair: null,
+            cache: new Map(),
+            visibleBlocks: [],
+            renderedBlocks: [],
+            hoveredBlockId: null,
+            selectedBlockId: null,
+        };
+
+        const canvas = document.getElementById('plot');
+        const ctx = canvas.getContext('2d');
+        const plotWrap = document.getElementById('plot-wrap');
+        const tooltip = document.getElementById('tooltip');
+        const pairSelect = document.getElementById('pair-select');
+        const pairSearchInput = document.getElementById('pair-search');
+        const sourceSelect = document.getElementById('source-select');
+        const targetSelect = document.getElementById('target-select');
+        const orientationSelect = document.getElementById('orientation-select');
+        const minGenesInput = document.getElementById('min-genes');
+        const maxBlocksInput = document.getElementById('max-blocks');
+        const pointSizeInput = document.getElementById('point-size');
+        const pointOpacityInput = document.getElementById('point-opacity');
+        const highlightSelect = document.getElementById('highlight-select');
+        const resetBtn = document.getElementById('reset-btn');
+        const exportBtn = document.getElementById('export-btn');
+        const messageEl = document.getElementById('message');
+        const blockTableBody = document.getElementById('block-table-body');
+        const hoverKv = document.getElementById('hover-kv');
+        const selectionKv = document.getElementById('selection-kv');
+
+        function naturalCompare(a, b) {
+            return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+        }
+
+        function formatNumber(n) {
+            return new Intl.NumberFormat('en-US').format(n);
+        }
+
+        function formatMb(bp) {
+            return `${(bp / 1000000).toFixed(1)} Mb`;
+        }
+
+        function setMessage(msg) {
+            messageEl.textContent = msg;
+        }
+
+        function formatAssemblyLabel(assembly) {
+            return ASSEMBLY_LABELS[assembly] || assembly;
+        }
+
+        async function loadPairs() {
+            const response = await fetch(`${SYNTENY_DATA_PATH}/pairs.txt`);
+            if (!response.ok) throw new Error(`Could not load pair list (${response.status})`);
+            PAIRS = (await response.text())
+                .split(/\r?\n/)
+                .map((id) => id.trim())
+                .filter(Boolean)
+                .map((id) => {
+                    const [source, target] = id.split('__vs__');
+                    return { id, label: `${formatAssemblyLabel(source)} vs ${formatAssemblyLabel(target)}` };
+                });
+            if (!PAIRS.length) throw new Error('The pair list is empty');
+            state.currentPair = PAIRS[0].id;
+        }
+
+        function populatePairSelect() {
+            const selectedPair = pairSelect.value;
+            const query = pairSearchInput.value.trim().toLowerCase();
+            const matches = PAIRS.filter((pair) => !query || `${pair.label} ${pair.id}`.toLowerCase().includes(query));
+            pairSelect.innerHTML = matches.map((pair) => `<option value="${pair.id}">${pair.label}</option>`).join('');
+            pairSelect.disabled = !matches.length;
+            if (matches.length) {
+                pairSelect.value = matches.some((pair) => pair.id === selectedPair) ? selectedPair : matches[0].id;
+            }
+            setMessage(`${matches.length} of ${PAIRS.length} comparisons available`);
+        }
+
+        function parseGff(text) {
+            const genes = new Map();
+            const chrLengths = new Map();
+            text.split(/\r?\n/).forEach((line) => {
+                if (!line.trim()) return;
+                const parts = line.split('\t');
+                if (parts.length < 4) return;
+                const chr = parts[0];
+                const gene = parts[1];
+                const start = Number(parts[2]);
+                const end = Number(parts[3]);
+                if (!Number.isFinite(start) || !Number.isFinite(end)) return;
+                genes.set(gene, { chr, start, end, mid: (start + end) / 2 });
+                chrLengths.set(chr, Math.max(chrLengths.get(chr) || 0, end));
+            });
+            return { genes, chrLengths };
+        }
+
+        function parseCollinearity(text, genes) {
+            const blocks = [];
+            let current = null;
+
+            function finalizeBlock() {
+                if (!current || !current.points.length) return;
+                const sourceStarts = current.points.map((p) => p.source.start);
+                const sourceEnds = current.points.map((p) => p.source.end);
+                const targetStarts = current.points.map((p) => p.target.start);
+                const targetEnds = current.points.map((p) => p.target.end);
+                current.sourceStart = Math.min(...sourceStarts);
+                current.sourceEnd = Math.max(...sourceEnds);
+                current.targetStart = Math.min(...targetStarts);
+                current.targetEnd = Math.max(...targetEnds);
+                current.geneCount = current.points.length;
+                current.id = `block-${current.index}`;
+                blocks.push(current);
+            }
+
+            text.split(/\r?\n/).forEach((line) => {
+                if (line.startsWith('## Alignment')) {
+                    finalizeBlock();
+                    const match = line.match(/^## Alignment\s+(\d+):\s+score=([^\s]+)\s+e_value=([^\s]+)\s+N=(\d+)\s+([^&]+)&([^\s]+)\s+(plus|minus)$/);
+                    if (!match) {
+                        current = null;
+                        return;
+                    }
+                    current = {
+                        index: Number(match[1]),
+                        score: Number(match[2]),
+                        eValue: match[3],
+                        declaredN: Number(match[4]),
+                        sourceChr: match[5],
+                        targetChr: match[6],
+                        orientation: match[7],
+                        points: [],
+                    };
+                    return;
+                }
+                if (!current || !line.trim() || line.startsWith('#')) return;
+                // MCScanX anchor line: "  0-  0:\tgeneA\tgeneB\t  6e-45" - drop the "block-anchor:" prefix first,
+                // because "0-  0:" splits into two tokens when both indexes are below 100.
+                const parts = line.replace(/^\s*\d+-\s*\d+:\s*/, '').trim().split(/\s+/);
+                if (parts.length < 3) return;
+                const sourceGene = parts[0];
+                const targetGene = parts[1];
+                const source = genes.get(sourceGene);
+                const target = genes.get(targetGene);
+                if (!source || !target) return;
+                current.points.push({ sourceGene, targetGene, source, target });
+            });
+
+            finalizeBlock();
+            return blocks;
+        }
+
+        function buildChromosomeLayout(chromosomes, lengths, startPx, usablePx) {
+            const total = chromosomes.reduce((sum, chr) => sum + (lengths.get(chr) || 0), 0);
+            let offset = startPx;
+            const layout = new Map();
+            chromosomes.forEach((chr) => {
+                const length = lengths.get(chr) || 1;
+                const size = (length / total) * usablePx;
+                layout.set(chr, { start: offset, end: offset + size, length });
+                offset += size;
+            });
+            return layout;
+        }
+
+        async function loadPair(pairId) {
+            if (state.cache.has(pairId)) return state.cache.get(pairId);
+            const [gffText, colText] = await Promise.all([
+                fetch(`${SYNTENY_DATA_PATH}/${pairId}.gff`).then((r) => {
+                    if (!r.ok) throw new Error(`Could not load GFF (${r.status})`);
+                    return r.text();
+                }),
+                fetch(`${SYNTENY_DATA_PATH}/${pairId}.collinearity`).then((r) => {
+                    if (!r.ok) throw new Error(`Could not load collinearity data (${r.status})`);
+                    return r.text();
+                }),
+            ]);
+            const gff = parseGff(gffText);
+            const blocks = parseCollinearity(colText, gff.genes);
+            const [sourceAssembly, targetAssembly] = pairId.split('__vs__');
+            const sourceChromosomes = Array.from(gff.chrLengths.keys()).filter((chr) => chr.startsWith(`${sourceAssembly}|`)).sort(naturalCompare);
+            const targetChromosomes = Array.from(gff.chrLengths.keys()).filter((chr) => chr.startsWith(`${targetAssembly}|`)).sort(naturalCompare);
+            const totalGenes = blocks.reduce((sum, block) => sum + block.geneCount, 0);
+            const payload = { pairId, sourceAssembly, targetAssembly, sourceChromosomes, targetChromosomes, chrLengths: gff.chrLengths, blocks, totalGenes };
+            state.cache.set(pairId, payload);
+            return payload;
+        }
+
+        function populateChromosomeSelect(select, chromosomes, preserveValue) {
+            const current = preserveValue && chromosomes.includes(select.value) ? select.value : 'all';
+            select.innerHTML = '<option value="all">All</option>' + chromosomes.map((chr) => {
+                const label = chrName(chr);
+                return `<option value="${chr}">${label}</option>`;
+            }).join('');
+            select.value = current;
+        }
+
+        function applyFilters(data) {
+            const minGenes = Math.max(1, Number(minGenesInput.value) || 1);
+            const maxBlocks = Math.max(10, Number(maxBlocksInput.value) || 10);
+            const sourceFilter = sourceSelect.value || 'all';
+            const targetFilter = targetSelect.value || 'all';
+            const orientationFilter = orientationSelect.value || 'all';
+
+            return data.blocks
+                .filter((block) => block.geneCount >= minGenes)
+                .filter((block) => sourceFilter === 'all' || block.sourceChr === sourceFilter)
+                .filter((block) => targetFilter === 'all' || block.targetChr === targetFilter)
+                .filter((block) => orientationFilter === 'all' || block.orientation === orientationFilter)
+                .sort((a, b) => b.score - a.score)
+                .slice(0, maxBlocks);
+        }
+
+        function setStats(data, visibleBlocks) {
+            const visiblePairs = visibleBlocks.reduce((sum, block) => sum + block.geneCount, 0);
+            const plusCount = visibleBlocks.filter((block) => block.orientation === 'plus').length;
+            const minusCount = visibleBlocks.filter((block) => block.orientation === 'minus').length;
+            const scores = visibleBlocks.map((block) => block.score).sort((a, b) => a - b);
+            const medianScore = scores.length ? scores[Math.floor(scores.length / 2)] : 0;
+
+            document.getElementById('source-name').textContent = data.sourceAssembly;
+            document.getElementById('source-chr-total').textContent = `${data.sourceChromosomes.length} chromosomes`;
+            document.getElementById('target-name').textContent = data.targetAssembly;
+            document.getElementById('target-chr-total').textContent = `${data.targetChromosomes.length} chromosomes`;
+            document.getElementById('block-count').textContent = formatNumber(visibleBlocks.length);
+            document.getElementById('block-fraction').textContent = `${formatNumber(data.blocks.length)} total blocks`;
+            document.getElementById('pair-count').textContent = formatNumber(visiblePairs);
+            document.getElementById('pair-fraction').textContent = `${formatNumber(data.totalGenes)} total gene pairs`;
+            document.getElementById('top-score').textContent = visibleBlocks.length ? formatNumber(Math.round(visibleBlocks[0].score)) : '-';
+            document.getElementById('median-score').textContent = visibleBlocks.length ? `median ${formatNumber(Math.round(medianScore))}` : '-';
+            document.getElementById('orientation-note').textContent = visibleBlocks.length ? `${plusCount} / ${minusCount}` : '-';
+            document.getElementById('orientation-split').textContent = 'plus / minus blocks';
+        }
+
+        function updateBlockSelectors(visibleBlocks) {
+            const options = ['<option value="">None</option>'].concat(visibleBlocks.map((block) => {
+                const src = chrName(block.sourceChr);
+                const tgt = chrName(block.targetChr);
+                return `<option value="${block.id}">#${block.index} ${src} -> ${tgt}</option>`;
+            }));
+            highlightSelect.innerHTML = options.join('');
+            if (!visibleBlocks.some((block) => block.id === state.selectedBlockId)) {
+                state.selectedBlockId = '';
+            }
+            highlightSelect.value = state.selectedBlockId || '';
+        }
+
+        function renderKv(target, rows) {
+            target.innerHTML = rows.map(([key, value]) => `<div class="key">${key}</div><div>${value}</div>`).join('');
+        }
+
+        function blockSummary(block) {
+            if (!block) return null;
+            return [
+                ['Block', `#${block.index}`],
+                ['Pair', `${chrName(block.sourceChr)} -> ${chrName(block.targetChr)}`],
+                ['Genes', formatNumber(block.geneCount)],
+                ['Score', formatNumber(Math.round(block.score))],
+                ['Mode', block.orientation === 'plus' ? 'Plus' : 'Minus'],
+                ['Source span', formatMb(block.sourceEnd - block.sourceStart)],
+                ['Target span', formatMb(block.targetEnd - block.targetStart)],
+            ];
+        }
+
+        function updateSelectionPanels() {
+            const hovered = state.visibleBlocks.find((block) => block.id === state.hoveredBlockId) || null;
+            const selected = state.visibleBlocks.find((block) => block.id === state.selectedBlockId) || null;
+
+            document.getElementById('hovered-block').textContent = hovered ? `#${hovered.index}` : '-';
+            document.getElementById('hovered-summary').textContent = hovered ? `${chrName(hovered.sourceChr)} -> ${chrName(hovered.targetChr)}` : 'Move over plot';
+            document.getElementById('selected-block').textContent = selected ? `#${selected.index}` : '-';
+            document.getElementById('selected-summary').textContent = selected ? `${formatNumber(selected.geneCount)} genes, score ${formatNumber(Math.round(selected.score))}` : 'Choose from table or plot';
+
+            renderKv(hoverKv, hovered ? blockSummary(hovered) : [['Block', '-'], ['Status', 'No hover target']]);
+            renderKv(selectionKv, selected ? blockSummary(selected) : [['Block', '-'], ['Status', 'No selected block']]);
+            document.getElementById('selection-note').textContent = selected
+                ? `Focused block covers ${chrName(selected.sourceChr)} and ${chrName(selected.targetChr)}.`
+                : 'No block selected yet.';
+        }
+
+        function renderBlockTable(visibleBlocks) {
+            if (!visibleBlocks.length) {
+                blockTableBody.innerHTML = '<tr><td colspan="5" class="empty">No visible blocks under the current filters.</td></tr>';
+                return;
+            }
+            blockTableBody.innerHTML = visibleBlocks.map((block) => {
+                const pair = `${chrName(block.sourceChr)} -> ${chrName(block.targetChr)}`;
+                const active = block.id === state.selectedBlockId ? 'active' : '';
+                const pillClass = block.orientation === 'plus' ? 'plus' : 'minus';
+                return `
+                    <tr class="${active}" data-block-id="${block.id}">
+                        <td>#${block.index}</td>
+                        <td>${pair}</td>
+                        <td>${formatNumber(block.geneCount)}</td>
+                        <td>${formatNumber(Math.round(block.score))}</td>
+                        <td><span class="pill ${pillClass}">${block.orientation}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function setTooltip(block, x, y) {
+            if (!block) {
+                tooltip.classList.remove('visible');
+                return;
+            }
+            tooltip.innerHTML = `
+                <strong>Block #${block.index}</strong>
+                <div>${chrName(block.sourceChr)} -> ${chrName(block.targetChr)}</div>
+                <div>Genes: ${formatNumber(block.geneCount)}</div>
+                <div>Score: ${formatNumber(Math.round(block.score))}</div>
+                <div>Mode: ${block.orientation}</div>
+            `;
+            tooltip.style.left = `${Math.min(x + 16, plotWrap.clientWidth - 250)}px`;
+            tooltip.style.top = `${Math.max(y + 8, 12)}px`;
+            tooltip.classList.add('visible');
+        }
+
+        function drawPlot(data) {
+            const pointSize = Math.max(1, Number(pointSizeInput.value) || 1);
+            const pointOpacity = Math.max(0.05, Math.min(1, Number(pointOpacityInput.value) / 100 || 0.7));
+            const width = canvas.width;
+            const height = canvas.height;
+            const margin = { top: 104, right: 34, bottom: 72, left: 132 };
+            const plotWidth = width - margin.left - margin.right;
+            const plotHeight = height - margin.top - margin.bottom;
+            const sourceLayout = buildChromosomeLayout(data.sourceChromosomes, data.chrLengths, margin.left, plotWidth);
+            const targetLayout = buildChromosomeLayout(data.targetChromosomes, data.chrLengths, margin.top, plotHeight);
+            const visibleBlocks = applyFilters(data);
+
+            state.visibleBlocks = visibleBlocks;
+            updateBlockSelectors(visibleBlocks);
+            setStats(data, visibleBlocks);
+
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(margin.left, margin.top, plotWidth, plotHeight);
+
+            ctx.font = '12px Inter, Arial';
+            ctx.fillStyle = '#334155';
+            ctx.textAlign = 'center';
+            data.sourceChromosomes.forEach((chr) => {
+                const box = sourceLayout.get(chr);
+                if (!box) return;
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.moveTo(box.end, margin.top);
+                ctx.lineTo(box.end, margin.top + plotHeight);
+                ctx.stroke();
+                ctx.save();
+                ctx.translate((box.start + box.end) / 2, margin.top - 8);
+                ctx.rotate(-0.35);
+                ctx.fillText(chrShort(chr), 0, 0);
+                ctx.restore();
+            });
+
+            ctx.textAlign = 'right';
+            data.targetChromosomes.forEach((chr) => {
+                const box = targetLayout.get(chr);
+                if (!box) return;
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.moveTo(margin.left, box.end);
+                ctx.lineTo(margin.left + plotWidth, box.end);
+                ctx.stroke();
+                ctx.fillText(chrShort(chr), margin.left - 8, (box.start + box.end) / 2 + 5);
+            });
+
+            ctx.textAlign = 'left';
+            ctx.font = '600 14px Inter, Arial';
+            ctx.fillStyle = '#0f172a';
+            ctx.fillText(data.sourceAssembly, margin.left, 24);
+            ctx.save();
+            ctx.translate(28, margin.top + plotHeight / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText(data.targetAssembly, 0, 0);
+            ctx.restore();
+
+            const selectedId = highlightSelect.value || state.selectedBlockId;
+            state.selectedBlockId = selectedId || '';
+            state.renderedBlocks = [];
+
+            visibleBlocks.forEach((block) => {
+                const sourceBox = sourceLayout.get(block.sourceChr);
+                const targetBox = targetLayout.get(block.targetChr);
+                if (!sourceBox || !targetBox) return;
+
+                let minX = Infinity;
+                let maxX = -Infinity;
+                let minY = Infinity;
+                let maxY = -Infinity;
+
+                ctx.fillStyle = block.orientation === 'minus'
+                    ? `rgba(185, 28, 28, ${pointOpacity})`
+                    : `rgba(15, 118, 110, ${pointOpacity})`;
+
+                block.points.forEach((point) => {
+                    const sx = sourceBox.start + (point.source.mid / sourceBox.length) * (sourceBox.end - sourceBox.start);
+                    const ty = targetBox.start + (point.target.mid / targetBox.length) * (targetBox.end - targetBox.start);
+                    minX = Math.min(minX, sx);
+                    maxX = Math.max(maxX, sx);
+                    minY = Math.min(minY, ty);
+                    maxY = Math.max(maxY, ty);
+                    ctx.fillRect(sx, ty, pointSize, pointSize);
+                });
+
+                state.renderedBlocks.push({
+                    id: block.id,
+                    x1: minX - 4,
+                    x2: maxX + 4,
+                    y1: minY - 4,
+                    y2: maxY + 4,
+                });
+
+                if (block.id === state.selectedBlockId || block.id === state.hoveredBlockId) {
+                    ctx.strokeStyle = block.id === state.selectedBlockId ? '#1d4ed8' : '#f59e0b';
+                    ctx.lineWidth = block.id === state.selectedBlockId ? 2 : 1.5;
+                    ctx.strokeRect(minX - 6, minY - 6, Math.max(10, maxX - minX + 12), Math.max(10, maxY - minY + 12));
+                }
+            });
+
+            renderBlockTable(visibleBlocks);
+            updateSelectionPanels();
+            setMessage(`Showing ${formatNumber(visibleBlocks.reduce((sum, block) => sum + block.geneCount, 0))} gene-pair points across ${formatNumber(visibleBlocks.length)} collinear blocks.`);
+        }
+
+        function nearestRenderedBlock(x, y) {
+            let nearest = null;
+            let best = 18;
+            state.renderedBlocks.forEach((rendered) => {
+                const dx = x < rendered.x1 ? rendered.x1 - x : x > rendered.x2 ? x - rendered.x2 : 0;
+                const dy = y < rendered.y1 ? rendered.y1 - y : y > rendered.y2 ? y - rendered.y2 : 0;
+                const dist = Math.hypot(dx, dy);
+                if (dist < best) {
+                    best = dist;
+                    nearest = rendered;
+                }
+            });
+            return nearest ? state.visibleBlocks.find((block) => block.id === nearest.id) || null : null;
+        }
+
+        async function refresh() {
+            setMessage('Loading comparison data...');
+            const data = await loadPair(pairSelect.value);
+            state.currentPair = data.pairId;
+            populateChromosomeSelect(sourceSelect, data.sourceChromosomes, true);
+            populateChromosomeSelect(targetSelect, data.targetChromosomes, true);
+            drawPlot(data);
+        }
+
+        function resetFilters() {
+            sourceSelect.value = 'all';
+            targetSelect.value = 'all';
+            orientationSelect.value = 'all';
+            minGenesInput.value = '10';
+            maxBlocksInput.value = '180';
+            pointSizeInput.value = '1';
+            pointOpacityInput.value = '70';
+            state.hoveredBlockId = null;
+            state.selectedBlockId = '';
+            highlightSelect.value = '';
+        }
+
+        function bindEvents() {
+            pairSearchInput.addEventListener('input', () => populatePairSelect());
+            pairSelect.addEventListener('change', async () => {
+                state.hoveredBlockId = null;
+                state.selectedBlockId = '';
+                await refresh();
+            });
+            [sourceSelect, targetSelect, orientationSelect, minGenesInput, maxBlocksInput, pointSizeInput, pointOpacityInput]
+                .forEach((el) => el.addEventListener('input', async () => drawPlot(await loadPair(pairSelect.value))));
+            highlightSelect.addEventListener('change', async () => {
+                state.selectedBlockId = highlightSelect.value || '';
+                drawPlot(await loadPair(pairSelect.value));
+            });
+            resetBtn.addEventListener('click', async () => {
+                resetFilters();
+                await refresh();
+            });
+            exportBtn.addEventListener('click', () => {
+                const link = document.createElement('a');
+                link.href = canvas.toDataURL('image/png');
+                link.download = `${pairSelect.value}_dotplot.png`;
+                link.click();
+            });
+            blockTableBody.addEventListener('click', async (event) => {
+                const row = event.target.closest('tr[data-block-id]');
+                if (!row) return;
+                state.selectedBlockId = row.dataset.blockId;
+                highlightSelect.value = state.selectedBlockId;
+                drawPlot(await loadPair(pairSelect.value));
+            });
+            canvas.addEventListener('mousemove', async (event) => {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                const x = (event.clientX - rect.left) * scaleX;
+                const y = (event.clientY - rect.top) * scaleY;
+                const block = nearestRenderedBlock(x, y);
+                state.hoveredBlockId = block ? block.id : null;
+                setTooltip(block, event.clientX - rect.left + plotWrap.scrollLeft, event.clientY - rect.top + plotWrap.scrollTop);
+                drawPlot(await loadPair(pairSelect.value));
+            });
+            canvas.addEventListener('mouseleave', async () => {
+                tooltip.classList.remove('visible');
+                state.hoveredBlockId = null;
+                drawPlot(await loadPair(pairSelect.value));
+            });
+            canvas.addEventListener('click', async (event) => {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                const x = (event.clientX - rect.left) * scaleX;
+                const y = (event.clientY - rect.top) * scaleY;
+                const block = nearestRenderedBlock(x, y);
+                state.selectedBlockId = block ? block.id : '';
+                highlightSelect.value = state.selectedBlockId;
+                drawPlot(await loadPair(pairSelect.value));
+            });
+        }
+
+        async function init() {
+            await loadPairs();
+            populatePairSelect();
+            bindEvents();
+            await refresh();
+        }
+
+        init().catch((error) => {
+            console.error(error);
+            setMessage(`Failed to load dotplot data: ${error.message}`);
+        });
+    </script>
+</body>
+</html>

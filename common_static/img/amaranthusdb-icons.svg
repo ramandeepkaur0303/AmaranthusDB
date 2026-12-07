@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <!-- AmaranthusDB custom tool icons (24x24). Single-colour icons use currentColor; synteny has fixed red/blue blocks. -->
+  <symbol id="ico-species" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 22V9"/><path d="M12 9c0-3 1.2-5.2 3.4-6.6"/>
+    <circle cx="15.6" cy="3.6" r="1.45"/><circle cx="16.4" cy="6.3" r="1.45"/><circle cx="16.6" cy="9.2" r="1.45"/><circle cx="16.2" cy="12" r="1.45"/><circle cx="15.2" cy="14.6" r="1.45"/>
+    <path d="M12 16c-2.2-.4-4-1.9-4.6-4 2.3-.1 4 .9 4.6 2.6"/>
+  </symbol>
+  <symbol id="ico-blast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 6h11M2 10h8M2 14h6"/><circle cx="15.5" cy="14.5" r="4.5"/><path d="M19 18l3 3"/>
+  </symbol>
+  <symbol id="ico-jbrowse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 4h20"/><path d="M4 4v2M9 4v2M14 4v2M19 4v2" stroke-width="1.7"/>
+    <path d="M3 11h6M12 11h9" stroke-width="3"/><path d="M6 17h11" stroke-width="3"/>
+  </symbol>
+  <symbol id="ico-converter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 6h7M2 18h7"/><rect x="3" y="4.5" width="2.5" height="3" rx=".4" fill="currentColor" stroke="none"/><rect x="3" y="16.5" width="2.5" height="3" rx=".4" fill="currentColor" stroke="none"/>
+    <path d="M15 6h7M15 18h7"/><rect x="18" y="4.5" width="2.5" height="3" rx=".4" fill="currentColor" stroke="none"/><rect x="18" y="16.5" width="2.5" height="3" rx=".4" fill="currentColor" stroke="none"/>
+    <path d="M10 6c3 0 2 12 4 12M10 18c3 0 2-12 4-12"/>
+  </symbol>
+  <symbol id="ico-dotplot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 3v18h18"/>
+    <g fill="currentColor" stroke="none"><circle cx="6.5" cy="17.5" r="1.35"/><circle cx="9" cy="15" r="1.35"/><circle cx="11.5" cy="12.5" r="1.35"/><circle cx="14" cy="10" r="1.35"/><circle cx="16.5" cy="7.5" r="1.35"/><circle cx="19" cy="5" r="1.35"/><circle cx="16" cy="16" r="1.35"/><circle cx="18" cy="14" r="1.35"/></g>
+  </symbol>
+  <symbol id="ico-synteny" viewBox="0 0 24 24">
+    <path d="M2 3h20" stroke="var(--adb-chrom, #0f172a)" stroke-width="3" stroke-linecap="round"/><path d="M2 21h20" stroke="var(--adb-chrom, #0f172a)" stroke-width="3" stroke-linecap="round"/>
+    <path d="M3 4.5h6L13 19.5H7Z" fill="var(--adb-direct, #2563eb)" opacity=".75"/><path d="M14 4.5h6L21 19.5h-6Z" fill="var(--adb-direct, #2563eb)" opacity=".75"/><path d="M10 4.5h3L5 19.5H2Z" fill="var(--adb-inverted, #dc2626)" opacity=".8"/>
+  </symbol>
+  <symbol id="ico-pangenome" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="9" cy="9.5" r="5.5"/><circle cx="15" cy="9.5" r="5.5"/><circle cx="12" cy="14.8" r="5.5"/>
+  </symbol>
+  <symbol id="ico-expression" viewBox="0 0 24 24">
+    <g fill="currentColor"><rect x="3" y="3" width="5.5" height="5.5" rx="1" opacity=".9"/><rect x="9.25" y="3" width="5.5" height="5.5" rx="1" opacity=".35"/><rect x="15.5" y="3" width="5.5" height="5.5" rx="1" opacity=".6"/><rect x="3" y="9.25" width="5.5" height="5.5" rx="1" opacity=".25"/><rect x="9.25" y="9.25" width="5.5" height="5.5" rx="1" opacity=".8"/><rect x="15.5" y="9.25" width="5.5" height="5.5" rx="1" opacity=".45"/><rect x="3" y="15.5" width="5.5" height="5.5" rx="1" opacity=".55"/><rect x="9.25" y="15.5" width="5.5" height="5.5" rx="1" opacity=".2"/><rect x="15.5" y="15.5" width="5.5" height="5.5" rx="1" opacity=".95"/></g>
+  </symbol>
+  <symbol id="ico-pathway" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5" cy="6" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M6.8 7.3l3.4 3.2M13.8 10.7l3.4-3.2M13.8 13.3l3.4 3.2"/>
+  </symbol>
+  <symbol id="ico-qtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="9" y="2" width="6" height="20" rx="3"/><rect x="9" y="8" width="6" height="5" fill="currentColor" stroke="none"/><path d="M17 8h2.5v5H17"/>
+  </symbol>
+  <symbol id="ico-linkage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3.5" y="2" width="6" height="20" rx="3"/><path d="M4 6h5M4 9.5h5M4 14h5M4 18h5" stroke-width="1.7"/><path d="M9 6h3M9 9.5h3M9 14h3M9 18h3" stroke-width="1.5"/><path d="M14 6h7M14 9.5h5M14 14h6M14 18h4"/>
+  </symbol>
+  <symbol id="ico-popdiv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 19c3 0 4-11 7-11s4 11 7 11"/><path d="M8 19c3 0 4-8 7-8s4 8 7 8" opacity=".55"/><path d="M2 21h20"/>
+  </symbol>
+</svg>

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}{{ assembly.full_display_name }} - AmaranthusDB{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-green-700">Home</a> &raquo;
+        <a href="{% url 'genome:species_list' %}" class="hover:text-green-700">Species</a> &raquo;
+        <a href="{% url 'genome:species_detail' assembly.species.pk %}" class="hover:text-green-700"><em>{{ assembly.species.name }}</em></a> &raquo;
+        {{ assembly.full_display_name }}
+    </div>
+
+    <!-- Header -->
+    <div class="border border-gray-200 rounded bg-white mb-4">
+        <div class="bg-green-800 text-white px-4 py-2 flex justify-between items-center">
+            <h1 class="text-sm font-semibold">{{ assembly.full_display_name }}</h1>
+            {% if assembly.is_reference %}<span class="text-xs bg-green-600 px-1.5 py-0.5 rounded">Reference</span>{% endif %}
+        </div>
+        {% if assembly.assembly_accession %}
+        <div class="px-4 py-1.5 text-xs text-gray-500 border-b border-gray-100">Accession: {{ assembly.assembly_accession }}</div>
+        {% endif %}
+
+        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-0 divide-x divide-gray-200 text-center">
+            {% if assembly.genome_size_mb %}<div class="px-3 py-3"><div class="text-sm font-bold text-gray-800">{{ assembly.genome_size_mb }} Mb</div><div class="text-xs text-gray-400">Size</div></div>{% endif %}
+            {% if assembly.gc_content %}<div class="px-3 py-3"><div class="text-sm font-bold text-gray-800">{{ assembly.gc_content }}%</div><div class="text-xs text-gray-400">GC</div></div>{% endif %}
+            {% if assembly.num_chromosomes %}<div class="px-3 py-3"><div class="text-sm font-bold text-gray-800">{{ assembly.num_chromosomes }}</div><div class="text-xs text-gray-400">Chr</div></div>{% endif %}
+            {% if assembly.num_genes %}<div class="px-3 py-3"><div class="text-sm font-bold text-gray-800">{{ assembly.num_genes|floatformat:0 }}</div><div class="text-xs text-gray-400">Genes</div></div>{% endif %}
+            {% if assembly.num_proteins %}<div class="px-3 py-3"><div class="text-sm font-bold text-gray-800">{{ assembly.num_proteins|floatformat:0 }}</div><div class="text-xs text-gray-400">Proteins</div></div>{% endif %}
+            {% if assembly.scaffold_n50 %}<div class="px-3 py-3"><div class="text-sm font-bold text-gray-800">{{ assembly.scaffold_n50|floatformat:0 }}</div><div class="text-xs text-gray-400">Scaffold N50</div></div>{% endif %}
+            {% if assembly.contig_n50 %}<div class="px-3 py-3"><div class="text-sm font-bold text-gray-800">{{ assembly.contig_n50|floatformat:0 }}</div><div class="text-xs text-gray-400">Contig N50</div></div>{% endif %}
+            {% if assembly.busco_complete %}<div class="px-3 py-3"><div class="text-sm font-bold text-gray-800">{{ assembly.busco_complete }}%</div><div class="text-xs text-gray-400">BUSCO</div></div>{% endif %}
+        </div>
+    </div>
+
+    <!-- Info + Downloads -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+        <div class="border border-gray-200 rounded bg-white">
+            <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+                <h2 class="text-xs font-semibold text-gray-700">Assembly Information</h2>
+            </div>
+            <table class="w-full text-xs">
+                <tbody>
+                    <tr class="border-b border-gray-100"><td class="px-4 py-1.5 text-gray-500">Level</td><td class="px-4 py-1.5 font-medium">{{ assembly.get_assembly_level_display }}</td></tr>
+                    {% if assembly.submitter %}<tr class="border-b border-gray-100"><td class="px-4 py-1.5 text-gray-500">Submitter / institution</td><td class="px-4 py-1.5 font-medium">{{ assembly.submitter }}</td></tr>{% endif %}
+                    {% if assembly.release_date %}<tr class="border-b border-gray-100"><td class="px-4 py-1.5 text-gray-500">Release Date</td><td class="px-4 py-1.5 font-medium">{{ assembly.release_date }}</td></tr>{% endif %}
+                    {% if assembly.annotation_source %}<tr class="border-b border-gray-100"><td class="px-4 py-1.5 text-gray-500">Annotation</td><td class="px-4 py-1.5 font-medium">{{ assembly.annotation_source }}</td></tr>{% endif %}
+                    {% if assembly.num_scaffolds %}<tr><td class="px-4 py-1.5 text-gray-500">Scaffolds</td><td class="px-4 py-1.5 font-medium">{{ assembly.num_scaffolds|floatformat:0 }}</td></tr>{% endif %}
+                </tbody>
+            </table>
+        </div>
+        <div class="border border-gray-200 rounded bg-white">
+            <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+                <h2 class="text-xs font-semibold text-gray-700">Downloads</h2>
+            </div>
+            <div class="p-4 space-y-2">
+                {% if assembly.local_fasta_path or assembly.fasta_url %}
+                <a href="{% url 'genome:assembly_file_download' assembly.pk 'genome' %}" class="flex items-center justify-between p-2.5 rounded border border-gray-200 hover:bg-gray-50 text-xs">
+                    <span><i class="fa-solid fa-file-code text-blue-500 mr-2"></i>Genome FASTA</span>
+                    <i class="fa-solid fa-download text-gray-400"></i>
+                </a>
+                {% endif %}
+                {% if assembly.local_gff3_path %}
+                <a href="{% url 'genome:assembly_file_download' assembly.pk 'gff3' %}" class="flex items-center justify-between p-2.5 rounded border border-gray-200 hover:bg-gray-50 text-xs">
+                    <span><i class="fa-solid fa-file-lines text-purple-500 mr-2"></i>GFF3 Annotation</span>
+                    <i class="fa-solid fa-download text-gray-400"></i>
+                </a>
+                {% endif %}
+                {% for source_link in assembly.source_links %}
+                <a href="{{ source_link.url }}" target="_blank" class="flex items-center justify-between p-2.5 rounded border border-gray-200 hover:bg-gray-50 text-xs">
+                    <span><i class="fa-solid fa-external-link text-teal-500 mr-2"></i>{{ source_link.label }}</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-gray-400"></i>
+                </a>
+                {% endfor %}
+                {% if not assembly.local_fasta_path and not assembly.local_gff3_path and not assembly.fasta_url and not assembly.source_url %}
+                <p class="text-gray-400 text-xs text-center py-2">No download links available.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Chromosomes -->
+    {% if chromosomes %}
+    <div class="border border-gray-200 rounded bg-white">
+        <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+            <h2 class="text-sm font-semibold text-gray-700">Chromosomes ({{ chromosomes|length }})</h2>
+        </div>
+        <table class="w-full text-xs">
+            <thead>
+                <tr class="bg-gray-50 text-left text-gray-600">
+                    <th class="px-4 py-2 font-semibold">Chromosome</th>
+                    <th class="px-4 py-2 font-semibold text-right">Length (bp)</th>
+                    <th class="px-4 py-2 font-semibold text-right">GC%</th>
+                    <th class="px-4 py-2 font-semibold text-right">Genes</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                {% for chr in chromosomes %}
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-1.5 font-medium">{{ chr.name }}</td>
+                    <td class="px-4 py-1.5 text-right font-mono">{{ chr.length|floatformat:0 }}</td>
+                    <td class="px-4 py-1.5 text-right">{% if chr.gc_content %}{{ chr.gc_content }}%{% else %}-{% endif %}</td>
+                    <td class="px-4 py-1.5 text-right">{{ chr.num_genes|default:"-" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if assembly.notes %}
+    <div class="mt-4 border border-yellow-200 bg-yellow-50 rounded px-4 py-3 text-xs text-yellow-700">
+        <strong>Notes:</strong> {{ assembly.notes }}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

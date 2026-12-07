@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Pangenome Browser - AmaranthusDB{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* Category colours (validated for colour-blind separation): core green, soft-core blue, shell amber, private red. */
+    .pg { --core:#6dbf94; --softcore:#78aeea; --shell:#f4bf4f; --private:#f08282; --ink:#1f2937; --ink2:#4b5563; }
+    .pg .sw { display:inline-block; width:10px; height:10px; border-radius:3px; flex-shrink:0; }
+    .pg .sw.core{background:var(--core)} .pg .sw.softcore{background:var(--softcore)} .pg .sw.shell{background:var(--shell)} .pg .sw.private{background:var(--private)}
+    .pg .card { background:#fff; border:1px solid #e5e7eb; border-radius:10px; }
+    .pg .card-h { padding:16px 20px 0; }
+    .pg .card-h h2 { font-size:16px; font-weight:600; color:var(--ink); }
+    .pg .card-h p { font-size:13px; color:var(--ink2); margin-top:2px; }
+    .pg .seg { display:inline-flex; background:rgba(255,255,255,.12); border-radius:8px; padding:3px; }
+    .pg .seg a { padding:6px 14px; border-radius:6px; font-size:13px; font-weight:600; color:rgba(255,255,255,.8); }
+    .pg .seg a.on { background:#fff; color:#166f45; box-shadow:0 1px 2px rgba(0,0,0,.08); }
+    .pg .tile { border:1px solid #e5e7eb; border-radius:10px; padding:14px 16px; background:#fff; transition:border-color .15s, box-shadow .15s; display:block; }
+    .pg .tile:hover { border-color:#b7d7c3; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+    .pg .tile.on { border-color:#166f45; box-shadow:0 0 0 1px #166f45; }
+    .pg .tile .v { font-size:21px; font-weight:600; color:var(--ink); line-height:1.2; }
+    .pg .bigbar { display:flex; gap:2px; height:28px; }
+    .pg .bigbar span { border-radius:4px; font-size:12px; font-weight:600; display:flex; align-items:center; padding-left:8px; white-space:nowrap; }
+    .pg .tnum { font-variant-numeric: tabular-nums; }
+    .pg svg text { font-family: Inter, system-ui, sans-serif; }
+    .pg .strip { display:inline-flex; gap:2px; vertical-align:middle; }
+    .pg .strip span { width:10px; height:14px; border-radius:2px; }
+    #pg-tip { position:fixed; pointer-events:none; z-index:60; background:#111827; color:#f9fafb; font-size:12px; line-height:1.45; padding:7px 10px; border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,.15); display:none; max-width:300px; }
+    #pg-tip .m { color:#9ca3af; }
+    .pg .fv-tabs { display:flex; gap:4px; flex-wrap:wrap; padding:12px 20px 0; border-bottom:1px solid #e5e7eb; }
+    .pg .fv-tabs button { padding:8px 14px; font-size:13px; font-weight:600; color:var(--ink2); border-bottom:2px solid transparent; margin-bottom:-1px; }
+    .pg .fv-tabs button.on { color:#166f45; border-color:#166f45; }
+    .pg .fv-tabs button:disabled { color:#c4c9c6; cursor:default; }
+    .pg .fv-box { overflow:auto; max-height:680px; border:1px solid #eef0ee; border-radius:8px; background:#fcfdfc; }
+    .pg .fv-legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--ink2); }
+    .pg .fv-legend i.d { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+    .pg .fv-btn { border:1px solid #d1d5db; background:#fff; color:#4b5563; padding:4px 10px; font-size:12px; font-weight:600; border-radius:6px; }
+    .pg .fv-btn.on { background:#166f45; border-color:#166f45; color:#fff; }
+    .pg #fv-tree .node { cursor:pointer; }
+    .pg #fv-tree a text:hover { text-decoration:underline; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pg max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-sm text-gray-500 mb-4">
+        <a href="/" class="hover:text-green-700">Home</a> &raquo; Pangenome Browser
+    </div>
+
+    <!-- Header -->
+    <div class="card mb-4 overflow-hidden">
+        <div class="page-title-bar px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-white font-bold text-sm"><svg class="adb-ico text-brand-600 mr-1.5" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-pangenome"></use></svg>Pangenome Browser</h1>
+            <div class="seg">
+                <a href="?view=species" class="{% if view == 'species' %}on{% endif %}">By species ({{ stats.views.species.total }})</a>
+                <a href="?view=assembly" class="{% if view == 'assembly' %}on{% endif %}">By assembly ({{ stats.views.assembly.total }})</a>
+            </div>
+        </div>
+        <div class="p-5">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+            <div><div class="text-sm text-gray-500">Gene families</div><div class="text-xl font-semibold text-gray-900 mt-0.5">{{ v.families|intcomma }}</div></div>
+            <div><div class="text-sm text-gray-500">Genes</div><div class="text-xl font-semibold text-gray-900 mt-0.5">{{ v.genes|intcomma }}</div></div>
+            <div><div class="text-sm text-gray-500">Species</div><div class="text-xl font-semibold text-gray-900 mt-0.5">{{ stats.n_species }}</div></div>
+            <div><div class="text-sm text-gray-500">Assemblies</div><div class="text-xl font-semibold text-gray-900 mt-0.5">{{ stats.n_assemblies }}</div></div>
+        </div>
+        </div>
+    </div>
+
+    <!-- Categories -->
+    <div class="card p-5 mb-4">
+        <div class="bigbar" role="img" aria-label="Share of gene families by category">
+            {% for c in v.cats %}<span data-tip="<b>{{ c.name }}</b><br>{{ c.families|intcomma }} families · {{ c.genes|intcomma }} genes" style="flex:{{ c.families }} 1 0; background:var(--{{ c.key }});"></span>{% endfor %}
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+            {% for c in v.cats %}
+            <a href="?view={{ view }}{% if cat != c.key %}&cat={{ c.key }}{% endif %}#families" class="tile {% if cat == c.key %}on{% endif %}" title="Gene families {{ c.desc }}">
+                <div class="flex items-center gap-2 text-sm font-semibold text-gray-800"><span class="sw {{ c.key }}"></span>{{ c.name }}</div>
+                <div class="v mt-2">{{ c.families|intcomma }}</div>
+                <div class="text-sm text-gray-500 mt-1">{{ c.desc|capfirst }}</div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+        <div class="card">
+            <div class="card-h"><h2>How widely are families shared?</h2></div>
+            <div class="px-3 pb-3"><svg id="chart-freq" width="100%" height="340"></svg></div>
+        </div>
+        <div class="card">
+            <div class="card-h"><h2>Pan- and core-genome size</h2></div>
+            <div class="px-3 pb-3"><svg id="chart-curve" width="100%" height="340"></svg></div>
+        </div>
+    </div>
+
+    <!-- Per genome -->
+    <div class="card mb-4">
+        <div class="card-h flex justify-between items-center flex-wrap gap-2">
+            <h2>Genes by category in each {% if view == 'species' %}species{% else %}assembly{% endif %}</h2>
+            <div class="flex flex-wrap gap-4 text-sm text-gray-600">
+                {% for c, name, d in categories %}<span class="flex items-center gap-1.5"><span class="sw {{ c }}"></span>{{ name }}</span>{% endfor %}
+            </div>
+        </div>
+        <div class="px-3 pb-2 pt-3"><svg id="chart-genomes" width="100%" height="10"></svg></div>
+        <details class="border-t border-gray-100">
+            <summary class="px-5 py-2.5 text-sm text-gray-500 cursor-pointer hover:text-green-700">Show as table</summary>
+            <div class="overflow-x-auto">
+            <table class="w-full text-sm tnum">
+                <thead>
+                    <tr class="bg-gray-50 text-left text-gray-600">
+                        <th class="px-5 py-2 font-semibold">{% if view == 'species' %}Species{% else %}Assembly{% endif %}</th>
+                        <th class="px-4 py-2 font-semibold text-right">Genes</th>
+                        <th class="px-4 py-2 font-semibold text-right">Families</th>
+                        {% for c, name, d in categories %}<th class="px-4 py-2 font-semibold text-right">{{ name }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    {% for r in v.rows %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-5 py-1.5">{% if view == 'species' %}<em>{{ r.label }}</em>{% else %}<a href="{% url 'genome:assembly_detail' r.asm_pk %}" class="text-green-700 hover:underline">{{ r.label }}</a>{% endif %}</td>
+                        <td class="px-4 py-1.5 text-right">{{ r.total|intcomma }}</td>
+                        <td class="px-4 py-1.5 text-right">{{ r.families|intcomma }}</td>
+                        {% for c in r.cats %}<td class="px-4 py-1.5 text-right">{{ c.genes|intcomma }} <span class="text-gray-400">({{ c.pct|floatformat:1 }}%)</span></td>{% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        </details>
+    </div>
+
+
+    <!-- Family browser -->
+    <div class="card mb-4 overflow-hidden" id="families">
+        <div class="card-h flex justify-between items-baseline flex-wrap gap-2">
+            <h2>Gene families{% if cat %} · {% for c, name, d in categories %}{% if c == cat %}{{ name }}{% endif %}{% endfor %}{% endif %}</h2>
+            <span class="text-sm text-gray-500">{{ page_obj.paginator.count|intcomma }}</span>
+        </div>
+        <div class="px-5 py-3">
+            <form method="get" class="flex flex-wrap gap-2 items-center">
+                <input type="hidden" name="view" value="{{ view }}">
+                <input type="text" name="q" value="{{ q }}" placeholder="Gene ID or family ID" class="flex-1 min-w-[240px] px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:border-green-500">
+                <select name="cat" class="px-3 py-2 border border-gray-300 rounded-md text-sm">
+                    <option value="">All categories</option>
+                    {% for c, name, d in categories %}<option value="{{ c }}" {% if cat == c %}selected{% endif %}>{{ name }}</option>{% endfor %}
+                </select>
+                <button class="px-4 py-2 bg-green-700 hover:bg-green-600 text-white rounded-md text-sm font-semibold">Search</button>
+                {% if q or cat %}<a href="?view={{ view }}#families" class="text-sm text-gray-500 hover:text-green-700">Clear</a>{% endif %}
+            </form>
+            {% if q and not families %}<p class="text-sm text-gray-500 mt-2">No gene family found for <strong>{{ q }}</strong>.</p>{% endif %}
+        </div>
+        {% if families %}
+        <div class="overflow-x-auto">
+        <table class="w-full text-sm tnum">
+            <thead>
+                <tr class="bg-gray-50 text-left text-gray-600">
+                    <th class="px-5 py-2 font-semibold">Family</th>
+                    <th class="px-4 py-2 font-semibold">Category</th>
+                    <th class="px-4 py-2 font-semibold text-right">Species</th>
+                    <th class="px-4 py-2 font-semibold text-right">Assemblies</th>
+                    <th class="px-4 py-2 font-semibold text-right">Genes</th>
+                    <th class="px-4 py-2 font-semibold">Per assembly</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                {% for f in families %}
+                <tr class="hover:bg-gray-50">
+                    <td class="px-5 py-1.5 font-mono"><a href="{% url 'genome:pangenome_family' f.og.og_id %}{% if q %}?gene={{ q|urlencode }}{% endif %}" class="text-green-700 hover:underline">{{ f.og.og_id }}</a></td>
+                    <td class="px-4 py-1.5"><span class="inline-flex items-center gap-1.5 text-gray-700"><span class="sw {{ f.cat }}"></span>{% for c, name, d in categories %}{% if c == f.cat %}{{ name }}{% endif %}{% endfor %}</span></td>
+                    <td class="px-4 py-1.5 text-right">{{ f.og.n_species }}<span class="text-gray-400">/{{ stats.n_species }}</span></td>
+                    <td class="px-4 py-1.5 text-right">{{ f.og.n_assemblies }}<span class="text-gray-400">/{{ stats.n_assemblies }}</span></td>
+                    <td class="px-4 py-1.5 text-right">{{ f.og.n_genes|intcomma }}</td>
+                    <td class="px-4 py-1.5"><div class="strip">{% for n in f.counts %}<span class="cn" data-n="{{ n }}" data-a="{{ forloop.counter0 }}"></span>{% endfor %}</div></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        <div class="px-5 py-2.5 border-t border-gray-100 flex flex-wrap justify-between items-center gap-3 text-sm text-gray-500">
+            <span class="flex items-center gap-2 flex-wrap">
+                <span class="strip"><span style="background:#f1f2f1"></span></span>0
+                <span class="strip"><span style="background:#cbd5e1"></span></span>1
+                <span class="strip"><span style="background:#94a3b8"></span></span>2–3
+                <span class="strip"><span style="background:#64748b"></span></span>4–10
+                <span class="strip"><span style="background:#334155"></span></span>&gt;10 genes</span>
+            {% if page_obj.paginator.num_pages > 1 %}
+            <span class="flex gap-4 items-center">
+                {% if page_obj.has_previous %}<a class="text-green-700 hover:underline" href="?view={{ view }}{% if cat %}&cat={{ cat }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}&page={{ page_obj.previous_page_number }}#families">&laquo; Previous</a>{% endif %}
+                <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages|intcomma }}</span>
+                {% if page_obj.has_next %}<a class="text-green-700 hover:underline" href="?view={{ view }}{% if cat %}&cat={{ cat }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}&page={{ page_obj.next_page_number }}#families">Next &raquo;</a>{% endif %}
+            </span>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <p class="text-sm text-gray-500">
+        Gene families: OrthoFinder orthogroups ({{ stats.method }}), one protein per gene. Unassigned genes count as private.
+    </p>
+</div>
+<div id="pg-tip"></div>
+{{ v.hist|json_script:"histData" }}
+{{ v.curve|json_script:"curveData" }}
+{{ v.rows|json_script:"rowsData" }}
+{{ stats.assembly_labels|json_script:"asmLabels" }}
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+(function () {
+    var VIEW = "{{ view }}", TOTAL = {{ v.total }};
+    var UNIT = VIEW === 'species' ? 'species' : 'assemblies', UNIT1 = VIEW === 'species' ? 'species' : 'assembly';
+    var COL = {core: '#6dbf94', softcore: '#78aeea', shell: '#f4bf4f', private: '#f08282'};
+    var NAME = {core: 'Core', softcore: 'Soft-core', shell: 'Shell', private: 'Private'};
+    var INK = '#1f2937', INK2 = '#4b5563', MUTED = '#9ca3af', GRID = '#eef0ee', AXIS = '#d1d5db';
+    var fmt = function (n) { return Math.round(n).toLocaleString(); };
+    var compact = function (n) { return n >= 1000 ? (Math.round(n / 100) / 10).toString().replace(/\.0$/, '') + 'K' : Math.round(n).toLocaleString(); };
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); };
+    var data = function (id) { var e = document.getElementById(id); return e ? JSON.parse(e.textContent) : null; };
+
+    // One shared tooltip for every element carrying data-tip.
+    var tip = document.getElementById('pg-tip');
+    document.addEventListener('mousemove', function (ev) {
+        var t = ev.target.closest && ev.target.closest('[data-tip]');
+        if (!t) { tip.style.display = 'none'; return; }
+        tip.innerHTML = t.getAttribute('data-tip'); tip.style.display = 'block';
+        var x = ev.clientX + 14, y = ev.clientY + 14;
+        if (x + tip.offsetWidth > window.innerWidth - 8) x = ev.clientX - tip.offsetWidth - 14;
+        tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    });
+
+    function niceStep(max, ticks) {
+        var raw = max / ticks, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+        return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+    }
+    function yGrid(Y, max, x0, x1, step) {
+        var s = '';
+        for (var t = 0; t <= max + 1e-9; t += step) {
+            s += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(t) + '" y2="' + Y(t) + '" stroke="' + GRID + '"/>' +
+                 '<text x="' + (x0 - 8) + '" y="' + (Y(t) + 4) + '" font-size="12" fill="' + MUTED + '" text-anchor="end">' + compact(t) + '</text>';
+        }
+        return s;
+    }
+    function axisTitles(s, w, h, ml, mr, mt, mb, xt, yt) {
+        return s + '<text x="' + (ml + (w - ml - mr) / 2) + '" y="' + (h - 6) + '" font-size="13" fill="' + INK2 + '" text-anchor="middle">' + xt + '</text>' +
+               '<text transform="translate(16,' + (mt + (h - mt - mb) / 2) + ') rotate(-90)" font-size="12" fill="' + INK2 + '" text-anchor="middle">' + yt + '</text>';
+    }
+
+    // 1) How widely families are shared: columns, with brackets naming each category's range.
+    (function () {
+        var H = data('histData'), svg = document.getElementById('chart-freq'); if (!H || !svg) return;
+        var w = svg.getBoundingClientRect().width || 600, h = 340, ml = 70, mr = 14, mt = 46, mb = 52;
+        var max = Math.max.apply(null, H.map(function (d) { return d.families; }));
+        var step = niceStep(max, 4); max = Math.ceil(max / step) * step;
+        var Y = function (v) { return mt + (h - mt - mb) * (1 - v / max); };
+        var band = (w - ml - mr) / H.length, bw = Math.min(24, band * 0.62);
+        var s = yGrid(Y, max, ml, w - mr, step);
+        var ranges = [];
+        H.forEach(function (d, i) { var l = ranges[ranges.length - 1]; if (l && l.cat === d.cat) l.to = i; else ranges.push({cat: d.cat, from: i, to: i}); });
+        // Coloured bracket over each category's range; names in a legend row (no overlap when ranges are one bar wide).
+        ranges.forEach(function (r) {
+            var x0 = ml + band * r.from + 3, x1 = ml + band * (r.to + 1) - 3;
+            s += '<rect x="' + x0 + '" y="28" width="' + (x1 - x0) + '" height="4" rx="2" fill="' + COL[r.cat] + '" data-tip="' + esc('<b>' + NAME[r.cat] + '</b><br>found in ' + (r.from === r.to ? H[r.from].n : H[r.from].n + '–' + H[r.to].n) + ' of ' + TOTAL + ' ' + UNIT) + '"/>';
+        });
+        var lx = ml;
+        ['private', 'shell', 'softcore', 'core'].forEach(function (c) {
+            s += '<rect x="' + lx + '" y="5" width="10" height="10" rx="3" fill="' + COL[c] + '"/><text x="' + (lx + 15) + '" y="14" font-size="12" fill="' + INK2 + '">' + NAME[c] + '</text>';
+            lx += NAME[c].length * 6.6 + 32;
+        });
+        H.forEach(function (d, i) {
+            var x = ml + band * i + (band - bw) / 2, y = Y(d.families), bh = Y(0) - y, r = Math.min(4, bw / 2, bh);
+            if (bh > 0) s += '<path d="M' + x + ',' + Y(0) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + y + ' ' + (x + bw) + ',' + (y + r) + 'V' + Y(0) + 'Z" fill="' + COL[d.cat] + '"/>';
+            var html = '<b>Found in ' + d.n + ' of ' + TOTAL + ' ' + UNIT + '</b><br>' + fmt(d.families) + ' gene families · ' + NAME[d.cat];
+            s += '<rect x="' + (ml + band * i) + '" y="' + mt + '" width="' + band + '" height="' + (Y(0) - mt) + '" fill="transparent" data-tip="' + esc(html) + '"/>';
+            s += '<text x="' + (x + bw / 2) + '" y="' + (h - mb + 18) + '" font-size="12" fill="' + INK2 + '" text-anchor="middle">' + d.n + '</text>';
+        });
+        s += '<line x1="' + ml + '" x2="' + (w - mr) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="' + AXIS + '"/>';
+        svg.innerHTML = axisTitles(s, w, h, ml, mr, mt, mb, 'Found in how many of the ' + TOTAL + ' ' + UNIT, 'Gene families');
+    })();
+
+    // 2) Pan- and core-genome accumulation.
+    (function () {
+        var C = data('curveData'), svg = document.getElementById('chart-curve'); if (!C || !svg) return;
+        var w = svg.getBoundingClientRect().width || 600, h = 340, ml = 70, mr = 56, mt = 34, mb = 52;
+        var max = Math.max.apply(null, C.map(function (d) { return d.pan[2]; }));
+        var step = niceStep(max, 4); max = Math.ceil(max / step) * step;
+        var Y = function (v) { return mt + (h - mt - mb) * (1 - v / max); };
+        var X = function (k) { return ml + (w - ml - mr) * (C.length > 1 ? (k - 1) / (C.length - 1) : 0.5); };
+        var s = yGrid(Y, max, ml, w - mr, step);
+        var series = [{key: 'pan', name: 'Pan-genome', color: '#4d91e2'}, {key: 'core', name: 'Core genome', color: '#34a06c'}];
+        series.forEach(function (se) {
+            var up = C.map(function (d) { return X(d.k) + ',' + Y(d[se.key][2]); }).join(' ');
+            var lo = C.slice().reverse().map(function (d) { return X(d.k) + ',' + Y(d[se.key][0]); }).join(' ');
+            s += '<polygon points="' + up + ' ' + lo + '" fill="' + se.color + '" opacity="0.12"/>';
+            s += '<polyline points="' + C.map(function (d) { return X(d.k) + ',' + Y(d[se.key][1]); }).join(' ') + '" fill="none" stroke="' + se.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+            var last = C[C.length - 1];
+            s += '<circle cx="' + X(last.k) + '" cy="' + Y(last[se.key][1]) + '" r="4" fill="' + se.color + '" stroke="#fff" stroke-width="2"/>' +
+                 '<text x="' + (X(last.k) + 9) + '" y="' + (Y(last[se.key][1]) + 4) + '" font-size="12" fill="' + INK + '" font-weight="600">' + compact(last[se.key][1]) + '</text>';
+        });
+        C.forEach(function (d) { s += '<text x="' + X(d.k) + '" y="' + (h - mb + 18) + '" font-size="12" fill="' + INK2 + '" text-anchor="middle">' + d.k + '</text>'; });
+        s += '<line x1="' + ml + '" x2="' + (w - mr) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="' + AXIS + '"/>';
+        s += '<g transform="translate(' + ml + ',8)">' + series.map(function (se, i) {
+            return '<g transform="translate(' + (i * 150) + ',0)"><line x1="0" x2="16" y1="6" y2="6" stroke="' + se.color + '" stroke-width="2"/><text x="22" y="10" font-size="12" fill="' + INK2 + '">' + se.name + '</text></g>';
+        }).join('') + '</g>';
+        s += '<line id="xhair" x1="0" x2="0" y1="' + mt + '" y2="' + Y(0) + '" stroke="' + MUTED + '" visibility="hidden"/>';
+        C.forEach(function (d, i) {
+            var x0 = i === 0 ? ml : (X(d.k) + X(C[i - 1].k)) / 2, x1 = i === C.length - 1 ? w - mr : (X(d.k) + X(C[i + 1].k)) / 2;
+            var html = '<b>' + d.k + ' ' + (d.k === 1 ? UNIT1 : UNIT) + '</b> <span class="m">(' + d.n + ' combinations)</span><br>' +
+                       'Pan: ' + fmt(d.pan[1]) + ' <span class="m">(' + fmt(d.pan[0]) + '–' + fmt(d.pan[2]) + ')</span><br>' +
+                       'Core: ' + fmt(d.core[1]) + ' <span class="m">(' + fmt(d.core[0]) + '–' + fmt(d.core[2]) + ')</span>';
+            s += '<rect class="hz" data-x="' + X(d.k) + '" x="' + x0 + '" y="' + mt + '" width="' + (x1 - x0) + '" height="' + (Y(0) - mt) + '" fill="transparent" data-tip="' + esc(html) + '"/>';
+        });
+        svg.innerHTML = axisTitles(s, w, h, ml, mr, mt, mb, 'Number of ' + UNIT + ' combined', 'Gene families');
+        var xh = svg.querySelector('#xhair');
+        svg.querySelectorAll('.hz').forEach(function (r) {
+            r.addEventListener('mouseenter', function () { xh.setAttribute('x1', r.dataset.x); xh.setAttribute('x2', r.dataset.x); xh.setAttribute('visibility', 'visible'); });
+        });
+        svg.addEventListener('mouseleave', function () { xh.setAttribute('visibility', 'hidden'); });
+    })();
+
+    // 3) Per-genome 100% stacked bars, 2px gaps between segments.
+    (function () {
+        var R = data('rowsData'), svg = document.getElementById('chart-genomes'); if (!R || !svg) return;
+        var w = svg.getBoundingClientRect().width || 900, rowH = 26, bar = 14, mt = 20, mb = 26;
+        var ml = Math.min(330, Math.max.apply(null, R.map(function (r) { return r.label.length; })) * 6.7 + 18), mr = 64;
+        var h = mt + R.length * rowH + mb;
+        svg.setAttribute('height', h);
+        var X = function (p) { return ml + (w - ml - mr) * p / 100; };
+        var s = '';
+        [0, 25, 50, 75, 100].forEach(function (p) {
+            s += '<line x1="' + X(p) + '" x2="' + X(p) + '" y1="' + mt + '" y2="' + (h - mb + 4) + '" stroke="' + GRID + '"/>' +
+                 '<text x="' + X(p) + '" y="' + (h - mb + 18) + '" font-size="12" fill="' + MUTED + '" text-anchor="middle">' + p + '%</text>';
+        });
+        R.forEach(function (r, i) {
+            var y = mt + i * rowH + (rowH - bar) / 2, x = X(0);
+            var parts = r.label.split(': ');
+            var label = VIEW === 'species' ? '<tspan font-style="italic">' + esc(r.label) + '</tspan>'
+                      : (parts.length > 1 ? '<tspan font-style="italic">' + esc(parts[0]) + '</tspan>: ' + esc(parts.slice(1).join(': ')) : esc(r.label));
+            s += '<text x="' + (ml - 10) + '" y="' + (y + bar - 3) + '" font-size="12" fill="' + INK + '" text-anchor="end">' + label + '</text>';
+            var segs = r.cats.filter(function (c) { return c.genes > 0; });
+            segs.forEach(function (c, j) {
+                var gap = j < segs.length - 1 ? 2 : 0, sw = Math.max(0.5, X(c.pct) - X(0) - gap);
+                var rl = j === 0 ? 3 : 0, rr = j === segs.length - 1 ? 3 : 0;
+                var d = 'M' + (x + rl) + ',' + y + 'H' + (x + sw - rr) + (rr ? 'Q' + (x + sw) + ',' + y + ' ' + (x + sw) + ',' + (y + rr) : '') +
+                        'V' + (y + bar - rr) + (rr ? 'Q' + (x + sw) + ',' + (y + bar) + ' ' + (x + sw - rr) + ',' + (y + bar) : '') +
+                        'H' + (x + rl) + (rl ? 'Q' + x + ',' + (y + bar) + ' ' + x + ',' + (y + bar - rl) : '') +
+                        'V' + (y + rl) + (rl ? 'Q' + x + ',' + y + ' ' + (x + rl) + ',' + y : '') + 'Z';
+                s += '<path d="' + d + '" fill="' + COL[c.key] + '" data-tip="' + esc('<b>' + r.label + '</b><br>' + NAME[c.key] + ': ' + fmt(c.genes) + ' genes (' + c.pct.toFixed(1) + '%)') + '"/>';
+                x += sw + gap;
+            });
+            s += '<text x="' + (X(100) + 8) + '" y="' + (y + bar - 3) + '" font-size="12" fill="' + INK2 + '">' + compact(r.total) + '</text>';
+        });
+        s += '<text x="' + (X(100) + 8) + '" y="12" font-size="12" fill="' + MUTED + '">Genes</text>';
+        svg.innerHTML = s;
+    })();
+
+    // Family strips: one square per assembly, shaded by gene count.
+    var ASM = data('asmLabels') || [];
+    document.querySelectorAll('.strip .cn').forEach(function (el) {
+        var n = +el.dataset.n;
+        el.style.background = n === 0 ? '#f1f2f1' : n === 1 ? '#cbd5e1' : n <= 3 ? '#94a3b8' : n <= 10 ? '#64748b' : '#334155';
+        el.setAttribute('data-tip', '<b>' + esc(ASM[+el.dataset.a] || '') + '</b><br>' + (n ? n + (n === 1 ? ' gene' : ' genes') : 'absent'));
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Species Browser - AmaranthusDB{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-green-700">Home</a> &raquo; Species
+    </div>
+
+    <div class="border border-gray-200 rounded bg-white mb-4">
+        <div class="page-title-bar px-4 py-2">
+            <h1 class="text-white font-bold text-sm"><svg class="adb-ico text-brand-600 mr-1.5" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-species"></use></svg>Species Browser</h1>
+        </div>
+        <div class="px-4 py-3">
+            <p class="text-xs text-gray-600">Browse all <em>Amaranthus</em> species with genome assemblies in AmaranthusDB.</p>
+        </div>
+    </div>
+
+    <div class="border border-gray-200 rounded bg-white">
+        <table class="w-full text-xs">
+            <thead>
+                <tr class="bg-gray-50 text-left text-gray-600">
+                    <th class="px-4 py-2 font-semibold">Species</th>
+                    <th class="px-4 py-2 font-semibold">Common Name</th>
+                    <th class="px-4 py-2 font-semibold">Family</th>
+                    <th class="px-4 py-2 font-semibold text-center">2n</th>
+                    <th class="px-4 py-2 font-semibold">Ploidy</th>
+                    <th class="px-4 py-2 font-semibold text-right">Assemblies</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                {% for sp in species_list %}
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-2.5"><a href="{% url 'genome:species_detail' sp.pk %}" class="text-green-700 hover:underline font-medium"><em>{{ sp.name }}</em></a></td>
+                    <td class="px-4 py-2.5 text-gray-600">{{ sp.common_name|default:"-" }}</td>
+                    <td class="px-4 py-2.5 text-gray-600">{{ sp.family }}</td>
+                    <td class="px-4 py-2.5 text-gray-600 text-center">{{ sp.chromosome_number|default:"-" }}</td>
+                    <td class="px-4 py-2.5 text-gray-600">{{ sp.ploidy|default:"-" }}</td>
+                    <td class="px-4 py-2.5 text-right font-medium">{{ sp.assembly_count|default:"0" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="px-4 py-8 text-center text-gray-400">No species data loaded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

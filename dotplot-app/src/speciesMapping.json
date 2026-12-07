@@ -1,0 +1,22 @@
+{
+  "at": {
+    "fullName": "Arabidopsis thaliana (Self-comparison)",
+    "description": "Arabidopsis thaliana chromosomes 1-5 vs 1-5",
+    "type": "self"
+  },
+  "at_vv": {
+    "fullName": "Arabidopsis thaliana vs Vitis vinifera",
+    "description": "Arabidopsis thaliana vs Grape",
+    "type": "cross"
+  },
+  "bn": {
+    "fullName": "Brassica napus (Self-comparison)",
+    "description": "Brassica napus (Canola) A genome vs C genome",
+    "type": "self"
+  },
+  "os_sb": {
+    "fullName": "Oryza sativa vs Sorghum bicolor",
+    "description": "Rice vs Sorghum",
+    "type": "cross"
+  }
+}

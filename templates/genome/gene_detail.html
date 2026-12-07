@@ -1,0 +1,665 @@
+{% extends "base.html" %}
+
+{% block title %}{{ gene.gene_id }} - AmaranthusDB{% endblock %}
+
+{% block extra_head %}
+<!-- TnT genome browser -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+    #region-svg a:hover text { text-decoration: underline; }
+    .seq-tab { cursor:pointer; padding:6px 14px; font-size:11px; border-bottom:2px solid transparent; transition:all .15s; }
+    .seq-tab:hover { color:#166f45; }
+    .seq-tab.active { color:#166f45; border-bottom-color:#166f45; font-weight:600; }
+    .seq-panel { display:none; }
+    .seq-panel.active { display:block; }
+    .dl-btn { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border:1px solid #d1d5db; border-radius:4px; font-size:10px; color:#374151; transition:all .15s; }
+    .dl-btn:hover { border-color:#166f45; color:#166f45; background:#f0f9f4; }
+    .ann-chip { display:inline-flex; align-items:center; gap:3px; padding:2px 8px; border:1px solid #e2e8f0; border-radius:4px; font-size:11px; color:#334155; background:#f8fafc; text-decoration:none; transition:all .15s; margin:2px; }
+    .ann-chip:hover { border-color:#166f45; background:#f0fdf4; color:#166f45; }
+    .ann-chip-plain { background:#f9fafb; color:#64748b; }
+    .src-icon { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:4px; flex-shrink:0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-brand-600">Home</a> &raquo;
+        <a href="{% url 'genome:gene_search' %}" class="hover:text-brand-600">Gene Search</a> &raquo;
+        {{ gene.gene_id }}
+    </div>
+
+    <!-- Gene header -->
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4">
+        <div class="px-4 py-3" style="background:linear-gradient(135deg,#0a1f14,#1a4a2e);">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h1 class="text-white font-bold text-base">{{ gene.gene_id }}{% if gene.symbol %} <span class="font-normal opacity-70">&mdash; {{ gene.symbol }}</span>{% endif %}</h1>
+                    {% if gene.name %}<p class="text-[11px] mt-0.5" style="color:rgba(255,255,255,.6);">{{ gene.name }}</p>{% endif %}
+                </div>
+                <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold" style="background:rgba(134,239,172,.15);color:#86efac;">{{ gene.gene_type }}</span>
+            </div>
+        </div>
+        {% if gene.description %}
+        <div class="px-4 py-2 text-xs text-gray-500 border-b border-gray-50"><i class="fa-solid fa-circle-info mr-1 opacity-40"></i>{{ gene.description }}</div>
+        {% endif %}
+    </div>
+
+    <!-- Genomic Region Viewer -->
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4 anim-fade">
+        <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5 flex justify-between items-center">
+            <h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-dna text-brand-500 mr-1"></i> Genomic Region Viewer</h2>
+            {% if region %}<span class="text-[10px] text-gray-400 font-mono">{{ region.chrom }}:{{ region.start }}-{{ region.end }}</span>{% endif %}
+        </div>
+        <div class="px-4 py-3">
+            {% if region %}
+            <svg id="region-svg" width="100%" height="120"></svg>
+            <div class="text-[10px] text-gray-400 mt-1">Tall boxes are coding regions (CDS) from the annotation; short boxes are exons of genes with no CDS annotated (e.g. pseudogenes); arrows show strand. This gene is in green; click a neighbouring gene to open it.</div>
+            {{ region|json_script:"regionData" }}
+            {% else %}<p class="text-xs text-gray-400">No genomic position recorded for this gene.</p>{% endif %}
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+        <!-- Genomic Location -->
+        <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5">
+                <h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-map-pin text-rose-500 mr-1"></i> Genomic Location</h2>
+            </div>
+            <table class="w-full text-xs">
+                <tbody>
+                    <tr class="border-b border-gray-100">
+                        <td class="px-4 py-1.5 text-gray-500 w-32">Species</td>
+                        <td class="px-4 py-1.5"><a href="{% url 'genome:species_detail' gene.assembly.species.pk %}" class="text-brand-600 hover:underline"><em>{{ gene.assembly.species.name }}</em></a></td>
+                    </tr>
+                    <tr class="border-b border-gray-100">
+                        <td class="px-4 py-1.5 text-gray-500">Assembly</td>
+                        <td class="px-4 py-1.5"><a href="{% url 'genome:assembly_detail' gene.assembly.pk %}" class="text-brand-600 hover:underline">{{ gene.assembly.full_display_name }}</a></td>
+                    </tr>
+                    {% if gene.chromosome %}
+                    <tr class="border-b border-gray-100">
+                        <td class="px-4 py-1.5 text-gray-500">Chromosome</td>
+                        <td class="px-4 py-1.5 font-medium">{{ gene.chromosome.name }}{% if gene.chromosome.length %} <span class="text-gray-400 font-normal">({{ gene.chromosome.length|floatformat:0 }} bp)</span>{% endif %}</td>
+                    </tr>
+                    {% endif %}
+                    <tr class="border-b border-gray-100">
+                        <td class="px-4 py-1.5 text-gray-500">Coordinates</td>
+                        <td class="px-4 py-1.5 font-mono text-xs">{{ gene.start|floatformat:0 }} &ndash; {{ gene.end|floatformat:0 }} <span class="text-gray-400">({{ gene_len|floatformat:0 }} bp)</span></td>
+                    </tr>
+                    <tr class="border-b border-gray-100">
+                        <td class="px-4 py-1.5 text-gray-500">Strand</td>
+                        <td class="px-4 py-1.5 font-medium">{{ gene.strand }}{% if gene.strand == "+" %} <span class="text-gray-400">(forward)</span>{% else %} <span class="text-gray-400">(reverse)</span>{% endif %}</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-1.5 text-gray-500">Flanking region</td>
+                        <td class="px-4 py-1.5 font-mono text-xs text-gray-500">{{ upstream_start|floatformat:0 }} &ndash; {{ downstream_end|floatformat:0 }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Identifiers -->
+        <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5">
+                <h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-tags text-violet-500 mr-1"></i> Identifiers</h2>
+            </div>
+            <table class="w-full text-xs">
+                <tbody>
+                    {% if gene.ncbi_gene_id %}
+                    <tr class="border-b border-gray-100">
+                        <td class="px-4 py-1.5 text-gray-500 w-28">NCBI GeneID</td>
+                        <td class="px-4 py-1.5 font-mono"><a href="https://www.ncbi.nlm.nih.gov/gene/{{ gene.ncbi_gene_id }}" target="_blank" class="text-blue-600 hover:underline">{{ gene.ncbi_gene_id }} <i class="fa-solid fa-up-right-from-square text-[9px] opacity-50"></i></a></td>
+                    </tr>
+                    {% endif %}
+                    {% if gene.locus_tag %}
+                    <tr class="border-b border-gray-100">
+                        <td class="px-4 py-1.5 text-gray-500">Locus Tag</td>
+                        <td class="px-4 py-1.5 font-mono">{{ gene.locus_tag }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if gene.source %}
+                    <tr class="border-b border-gray-100">
+                        <td class="px-4 py-1.5 text-gray-500">Source</td>
+                        <td class="px-4 py-1.5">{{ gene.source }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr class="border-b border-gray-100">
+                        <td class="px-4 py-1.5 text-gray-500">Gene Type</td>
+                        <td class="px-4 py-1.5">{{ gene.gene_type }}</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-1.5 text-gray-500">Assembly</td>
+                        <td class="px-4 py-1.5"><a href="{% url 'genome:assembly_detail' gene.assembly.pk %}" class="text-brand-600 hover:underline">{{ gene.assembly.full_display_name }}</a></td>
+                    </tr>
+                    {% if not gene.ncbi_gene_id and not gene.locus_tag and not gene.source %}
+                    <tr><td colspan="2" class="px-4 py-3 text-center text-gray-400">No external IDs available.</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if ann_grouped %}
+    <!-- Functional Annotations grouped by source -->
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4">
+        <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5 flex items-center justify-between">
+            <h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-database text-sky-500 mr-1"></i> Functional Annotations</h2>
+            <span class="text-[10px] text-gray-400">{{ annotations|length }} entries</span>
+        </div>
+        <div class="p-4 space-y-3">
+            {% for source, items in ann_grouped.items %}
+            <div>
+                <div class="flex items-center gap-1.5 mb-1.5">
+                    {% if source == "GO" %}<span class="src-icon" style="background:#dcfce7;"><i class="fa-solid fa-diagram-project text-[9px] text-green-600"></i></span><span class="text-xs font-bold text-gray-700">Gene Ontology</span>
+                    {% elif source == "KEGG" %}<span class="src-icon" style="background:#fef3c7;"><i class="fa-solid fa-route text-[9px] text-amber-600"></i></span><span class="text-xs font-bold text-gray-700">KEGG</span>
+                    {% elif source == "InterPro" %}<span class="src-icon" style="background:#ede9fe;"><i class="fa-solid fa-fingerprint text-[9px] text-violet-600"></i></span><span class="text-xs font-bold text-gray-700">InterPro</span>
+                    {% elif source == "Pfam" %}<span class="src-icon" style="background:#fce7f3;"><i class="fa-solid fa-cubes text-[9px] text-pink-600"></i></span><span class="text-xs font-bold text-gray-700">Pfam</span>
+                    {% elif source == "NCBI" %}<span class="src-icon" style="background:#e0f2fe;"><i class="fa-solid fa-database text-[9px] text-sky-600"></i></span><span class="text-xs font-bold text-gray-700">NCBI Protein</span>
+                    {% elif source == "SwissProt" %}<span class="src-icon" style="background:#dbeafe;"><i class="fa-solid fa-star text-[9px] text-blue-600"></i></span><span class="text-xs font-bold text-gray-700">SwissProt</span>
+                    {% elif source == "NR" %}<span class="src-icon" style="background:#f1f5f9;"><i class="fa-solid fa-database text-[9px] text-gray-500"></i></span><span class="text-xs font-bold text-gray-700">NCBI NR</span>
+                    {% elif source == "Selection" %}<span class="src-icon" style="background:#fef2f2;"><i class="fa-solid fa-bolt text-[9px] text-red-500"></i></span><span class="text-xs font-bold text-gray-700">Positive Selection</span>
+                    {% elif source == "WGCNA" %}<span class="src-icon" style="background:#ecfdf5;"><i class="fa-solid fa-circle-nodes text-[9px] text-brand-600"></i></span><span class="text-xs font-bold text-gray-700">WGCNA</span>
+                    {% else %}<span class="src-icon" style="background:#f1f5f9;"><i class="fa-solid fa-tag text-[9px] text-gray-400"></i></span><span class="text-xs font-bold text-gray-700">{{ source }}</span>
+                    {% endif %}
+                    <span class="text-[10px] text-gray-400">({{ items|length }})</span>
+                </div>
+                <div class="flex flex-wrap">
+                    {% for item in items %}
+                    {% if item.url %}
+                    <a href="{{ item.url }}" target="_blank" rel="noopener" class="ann-chip" title="{{ item.text }}">
+                        {% if item.id %}<span class="font-semibold text-brand-700">{{ item.id }}</span>{% endif %}
+                        {% if item.id and item.text and item.text != item.id %}<span class="text-gray-300 mx-0.5">&middot;</span>{% endif %}
+                        {% if item.text and item.text != item.id %}<span class="text-gray-500">{{ item.text|truncatechars:60 }}</span>{% endif %}
+                        <i class="fa-solid fa-up-right-from-square text-[8px] opacity-30"></i>
+                    </a>
+                    {% else %}
+                    <span class="ann-chip ann-chip-plain">
+                        {% if item.id %}<span class="font-semibold">{{ item.id }}</span>{% endif %}
+                        {% if item.text and item.text != item.id %}<span>{{ item.text|truncatechars:60 }}</span>{% endif %}
+                    </span>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Gene Structure SVG -->
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4 anim-fade">
+        <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5">
+            <h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-barcode text-violet-500 mr-1"></i> Gene Structure</h2>
+        </div>
+        <div class="px-4 py-3">
+            {% if structure %}
+            <svg id="gene-structure-svg" width="100%" height="60"></svg>
+            {% if structure.direct %}
+            <div class="text-[10px] text-gray-400 mt-1">{% if structure.gene_type == 'pseudogene' %}Pseudogene: exons{% else %}Exons{% endif %} as given in the published annotation, which lists no transcript for this gene, so no coding region (CDS) is annotated. Boxes are exons, lines are introns.</div>
+            {% else %}
+            <div class="text-[10px] text-gray-400 mt-1">From the annotation: tall boxes are coding regions (CDS), short boxes are untranslated parts of exons (UTR), lines are introns.{% if structure.n_transcripts > structure.transcripts|length %} Showing {{ structure.transcripts|length }} of {{ structure.n_transcripts }} transcripts.{% endif %}</div>
+            {% endif %}
+            {{ structure|json_script:"structureData" }}
+            {% else %}<p class="text-xs text-gray-400">No transcript structure recorded for this gene.</p>{% endif %}
+        </div>
+    </div>
+
+    {% if neighbors %}
+    <!-- Neighboring Genes -->
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4 anim-fade">
+        <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5 flex justify-between items-center">
+            <h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-arrows-left-right text-sky-500 mr-1"></i> Neighboring Genes (±50 kb)</h2>
+            <span class="text-[10px] text-gray-400">{{ neighbors|length }} gene{{ neighbors|length|pluralize }}</span>
+        </div>
+        <table class="w-full text-xs">
+            <thead>
+                <tr class="bg-gray-50/50 text-left text-gray-500 uppercase text-[10px] tracking-wider">
+                    <th class="px-4 py-2 font-semibold">Gene ID</th>
+                    <th class="px-4 py-2 font-semibold">Symbol</th>
+                    <th class="px-4 py-2 font-semibold">Location</th>
+                    <th class="px-4 py-2 font-semibold">Strand</th>
+                    <th class="px-4 py-2 font-semibold">Type</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                {% for n in neighbors %}
+                <tr class="hover:bg-sky-50/30 transition-colors">
+                    <td class="px-4 py-1.5"><a href="{% url 'genome:gene_detail' n.gene_id %}" class="text-brand-600 hover:underline font-mono font-medium">{{ n.gene_id }}</a></td>
+                    <td class="px-4 py-1.5 font-medium">{{ n.symbol|default:"-" }}</td>
+                    <td class="px-4 py-1.5 font-mono text-gray-500">{{ n.start|floatformat:0 }}-{{ n.end|floatformat:0 }}</td>
+                    <td class="px-4 py-1.5 text-center">{{ n.strand }}</td>
+                    <td class="px-4 py-1.5"><span class="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded text-[10px]">{{ n.gene_type }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if atlas_expression %}
+    <!-- Expression (Expression Atlas studies; own gene or OrthoFinder orthologs) -->
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4">
+        <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5 flex items-center justify-between">
+            <h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-chart-column text-indigo-500 mr-1"></i> Expression</h2>
+            <a href="{% url 'genome:expression_viewer' %}" class="text-[10px] text-brand-600 hover:underline">Expression Atlas &raquo;</a>
+        </div>
+        {% for st in atlas_expression %}
+        <div class="px-4 py-3 {% if not forloop.first %}border-t border-gray-100{% endif %}">
+            <div class="text-xs text-gray-700"><span class="font-semibold">{{ st.study.title }}</span> <span class="text-gray-400">· <i>{{ st.study.species }}</i> · {{ st.study.accession }} · {{ st.study.value_type }}, condition means</span></div>
+            <div class="overflow-x-auto mt-2">
+                <table class="text-[11px]" style="border-collapse:separate;border-spacing:2px;">
+                    <thead><tr><th></th>{% for g in st.groups %}<th class="font-normal text-gray-500 align-bottom" style="min-width:44px;"><div style="writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;max-height:120px;overflow:hidden;" title="{{ g.full }}">{{ g.label }}</div></th>{% endfor %}<th></th></tr></thead>
+                    <tbody>{% for r in st.rows %}<tr>
+                        <td class="pr-3 whitespace-nowrap">{% if r.relation == 'this gene' %}<span class="font-semibold text-gray-800">This gene</span>{% elif r.relation == 'this gene (partial match)' %}<span class="font-semibold text-gray-800">This gene</span> <span class="text-gray-400">partial match</span>{% else %}<a href="{% url 'genome:gene_detail' r.gene_id %}" class="text-brand-700 hover:underline">{{ r.gene_id }}</a> <span class="text-gray-400">{{ r.relation }}</span>{% endif %}</td>
+                        {% for c in r.cells %}<td style="background:{{ c.bg }};height:20px;" title="{{ c.label }}: {{ c.value }}"></td>{% endfor %}
+                        <td class="pl-3 whitespace-nowrap"><a href="{% url 'genome:expression_viewer' %}?dataset={{ st.key }}&q={{ r.study_id|urlencode }}" class="text-brand-600 hover:underline">profile &raquo;</a></td>
+                    </tr>{% endfor %}</tbody>
+                </table>
+            </div>
+        </div>
+        {% endfor %}
+        <p class="px-4 py-2 border-t border-gray-100 text-[10px] text-gray-500">Colours are scaled within each row (light = lowest, dark = highest condition mean, log scale). Ortholog rows show the expression of this gene's OrthoFinder ortholog in that species, not of this gene.</p>
+    </div>
+    {% endif %}
+
+    {% if expression_data %}
+    <!-- Expression Profile -->
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4">
+        <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5 flex items-center justify-between">
+            <h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-chart-column text-indigo-500 mr-1"></i> Expression Profile</h2>
+            <span class="text-[10px] text-gray-400">{{ expression_data|length }} samples &mdash; <a href="{% url 'genome:expression_viewer' %}?q={{ gene.gene_id }}" class="text-brand-600 hover:underline">Full viewer &raquo;</a></span>
+        </div>
+        <div class="p-4">
+            <canvas id="geneExprChart" height="80"></canvas>
+        </div>
+        <div class="overflow-x-auto border-t border-gray-100">
+            <table class="w-full text-xs">
+                <thead>
+                    <tr class="bg-gray-50 text-left text-gray-500 uppercase text-[10px] tracking-wider">
+                        <th class="px-4 py-2 font-semibold">Sample</th>
+                        <th class="px-4 py-2 font-semibold">Tissue</th>
+                        <th class="px-4 py-2 font-semibold">Condition</th>
+                        <th class="px-4 py-2 font-semibold text-right">Value</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    {% for ed in expression_data %}
+                    <tr class="hover:bg-indigo-50/20">
+                        <td class="px-4 py-1.5 font-mono font-semibold">{{ ed.sample }}</td>
+                        <td class="px-4 py-1.5 text-gray-500">{{ ed.tissue|default:"&mdash;" }}</td>
+                        <td class="px-4 py-1.5 text-gray-500">{{ ed.cultivar|default:"&mdash;" }}</td>
+                        <td class="px-4 py-1.5 text-right font-mono">{{ ed.tpm|floatformat:2 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ===== SEQUENCE EXTRACTION PANEL ===== -->
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4 anim-fade">
+        <div class="bg-slate-800 text-white px-4 py-2.5 flex justify-between items-center">
+            <h2 class="text-sm font-semibold"><i class="fa-solid fa-file-code mr-1.5"></i> Sequence Extraction</h2>
+            <span class="text-[10px] text-gray-400">Click a tab to view &amp; download</span>
+        </div>
+
+        <!-- Sequence type tabs -->
+        <div class="flex border-b border-gray-200 bg-gray-50 px-2 overflow-x-auto">
+            <div class="seq-tab active" data-tab="genomic"><i class="fa-solid fa-dna text-brand-500 mr-1"></i> Genomic</div>
+            <div class="seq-tab" data-tab="cds"><i class="fa-solid fa-code text-teal-500 mr-1"></i> CDS</div>
+            <div class="seq-tab" data-tab="protein"><i class="fa-solid fa-cubes text-indigo-500 mr-1"></i> Protein</div>
+            <div class="seq-tab" data-tab="upstream"><i class="fa-solid fa-arrow-left text-amber-500 mr-1"></i> Upstream</div>
+            <div class="seq-tab" data-tab="downstream"><i class="fa-solid fa-arrow-right text-rose-500 mr-1"></i> Downstream</div>
+        </div>
+
+        <!-- Genomic panel -->
+        <div class="seq-panel active" id="panel-genomic">
+            <div class="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs text-gray-500">
+                    <strong class="text-gray-700">Genomic Sequence</strong> &mdash;
+                    {{ gene.chromosome.name|default:"?" }}:{{ gene.start|floatformat:0 }}-{{ gene.end|floatformat:0 }} ({{ gene.strand }})
+                    <span class="ml-1 text-gray-400">{{ gene_len|floatformat:0 }} bp</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="copySeq('seq-genomic')" class="dl-btn"><i class="fa-solid fa-copy"></i> Copy</button>
+                    <a href="{% url 'genome:gene_sequence_download' gene.gene_id %}?type=genomic" class="dl-btn"><i class="fa-solid fa-download"></i> FASTA</a>
+                </div>
+            </div>
+            <div class="p-3">
+                {% if genomic_seq %}
+                <div class="text-[10px] font-mono text-gray-400 mb-1">&gt;{{ gene.gene_id }} genomic {{ gene.chromosome.name|default:"?" }}:{{ gene.start }}-{{ gene.end }}({{ gene.strand }})</div>
+                <pre id="seq-genomic" class="text-[11px] font-mono text-gray-600 whitespace-pre-wrap break-all max-h-48 overflow-y-auto bg-gray-50 p-2.5 rounded border border-gray-100">{{ genomic_seq }}</pre>
+                {% else %}
+                <div class="text-xs text-gray-400 text-center py-6"><i class="fa-solid fa-database mr-1"></i> Genomic sequence not available. Load genome FASTA with <code>load_local_genome</code> to enable extraction.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- CDS panel -->
+        <div class="seq-panel" id="panel-cds">
+            <div class="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs text-gray-500">
+                    <strong class="text-gray-700">CDS (Coding Sequence)</strong> &mdash;
+                    {{ gene.gene_id }}
+                    <span class="ml-1 text-gray-400">{% if cds_seq %}{{ cds_seq|length }} nt{% else %}{{ gene.transcripts.first.cds_regions.count }} CDS regions{% endif %}</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="copySeq('seq-cds')" class="dl-btn"><i class="fa-solid fa-copy"></i> Copy</button>
+                    <a href="{% url 'genome:gene_sequence_download' gene.gene_id %}?type=cds" class="dl-btn"><i class="fa-solid fa-download"></i> FASTA</a>
+                </div>
+            </div>
+            <div class="p-3">
+                {% if cds_seq %}
+                <div class="text-[10px] font-mono text-gray-400 mb-1">&gt;{{ gene.gene_id }} CDS {{ gene.chromosome.name|default:"?" }}:{{ gene.start }}-{{ gene.end }}({{ gene.strand }}) {{ cds_seq|length }} nt</div>
+                <pre id="seq-cds" class="text-[11px] font-mono text-gray-600 whitespace-pre-wrap break-all max-h-48 overflow-y-auto bg-gray-50 p-2.5 rounded border border-gray-100">{{ cds_seq }}</pre>
+                {% else %}
+                <div class="text-xs text-gray-400 text-center py-6"><i class="fa-solid fa-database mr-1"></i> CDS not available. Requires indexed genome FASTA and CDS annotations.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Protein panel -->
+        <div class="seq-panel" id="panel-protein">
+            <div class="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs text-gray-500">
+                    <strong class="text-gray-700">Protein Sequence</strong> &mdash;
+                    {{ gene.gene_id }}
+                    <span class="ml-1 text-gray-400">{% if protein_seq %}{{ protein_seq|length }} aa{% endif %}</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="copySeq('seq-protein')" class="dl-btn"><i class="fa-solid fa-copy"></i> Copy</button>
+                    <a href="{% url 'genome:gene_sequence_download' gene.gene_id %}?type=protein" class="dl-btn"><i class="fa-solid fa-download"></i> FASTA</a>
+                </div>
+            </div>
+            <div class="p-3">
+                {% if protein_seq %}
+                <div class="text-[10px] font-mono text-gray-400 mb-1">&gt;{{ gene.gene_id }} protein {{ gene.assembly.species.name }} {{ protein_seq|length }} aa</div>
+                <pre id="seq-protein" class="text-[11px] font-mono text-gray-600 whitespace-pre-wrap break-all max-h-48 overflow-y-auto bg-gray-50 p-2.5 rounded border border-gray-100">{{ protein_seq }}</pre>
+                {% else %}
+                <div class="text-xs text-gray-400 text-center py-6"><i class="fa-solid fa-database mr-1"></i> Protein sequence not available. Requires indexed genome FASTA and CDS annotations.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Upstream panel -->
+        <div class="seq-panel" id="panel-upstream">
+            <div class="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs text-gray-500">
+                    <strong class="text-gray-700">Upstream Region</strong> &mdash;
+                    {{ gene.chromosome.name|default:"?" }}:{{ upstream_start|floatformat:0 }}-{{ gene.start|floatformat:0 }}
+                    <span class="ml-1 text-gray-400">{{ upstream_len }} bp upstream of {{ gene.gene_id }}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <form method="get" action="" class="flex items-center gap-1">
+                        <label class="text-[10px] text-gray-400">bp:</label>
+                        <input type="number" name="upstream" value="{{ upstream_len }}" min="100" max="50000" step="500"
+                            class="w-20 px-2 py-1 border border-gray-300 rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-brand-400">
+                        <input type="hidden" name="downstream" value="{{ downstream_len }}">
+                        <button type="submit" class="dl-btn"><i class="fa-solid fa-rotate"></i> Update</button>
+                    </form>
+                    <button onclick="copySeq('seq-upstream')" class="dl-btn"><i class="fa-solid fa-copy"></i> Copy</button>
+                    <a href="{% url 'genome:gene_sequence_download' gene.gene_id %}?type=upstream&upstream={{ upstream_len }}" class="dl-btn"><i class="fa-solid fa-download"></i> FASTA</a>
+                </div>
+            </div>
+            <div class="p-3">
+                {% if upstream_seq %}
+                <div class="text-[10px] font-mono text-gray-400 mb-1">&gt;{{ gene.gene_id }}_upstream_{{ upstream_len }}bp {{ gene.chromosome.name|default:"?" }}:{{ upstream_start }}-{{ gene.start }}({{ gene.strand }})</div>
+                <pre id="seq-upstream" class="text-[11px] font-mono text-gray-600 whitespace-pre-wrap break-all max-h-48 overflow-y-auto bg-gray-50 p-2.5 rounded border border-gray-100">{{ upstream_seq }}</pre>
+                {% else %}
+                <div class="text-xs text-gray-400 text-center py-6"><i class="fa-solid fa-database mr-1"></i> Upstream sequence not available. Requires indexed genome FASTA.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Downstream panel -->
+        <div class="seq-panel" id="panel-downstream">
+            <div class="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs text-gray-500">
+                    <strong class="text-gray-700">Downstream Region</strong> &mdash;
+                    {{ gene.chromosome.name|default:"?" }}:{{ gene.end|floatformat:0 }}-{{ downstream_end|floatformat:0 }}
+                    <span class="ml-1 text-gray-400">{{ downstream_len }} bp downstream of {{ gene.gene_id }}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <form method="get" action="" class="flex items-center gap-1">
+                        <label class="text-[10px] text-gray-400">bp:</label>
+                        <input type="hidden" name="upstream" value="{{ upstream_len }}">
+                        <input type="number" name="downstream" value="{{ downstream_len }}" min="100" max="50000" step="500"
+                            class="w-20 px-2 py-1 border border-gray-300 rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-brand-400">
+                        <button type="submit" class="dl-btn"><i class="fa-solid fa-rotate"></i> Update</button>
+                    </form>
+                    <button onclick="copySeq('seq-downstream')" class="dl-btn"><i class="fa-solid fa-copy"></i> Copy</button>
+                    <a href="{% url 'genome:gene_sequence_download' gene.gene_id %}?type=downstream&downstream={{ downstream_len }}" class="dl-btn"><i class="fa-solid fa-download"></i> FASTA</a>
+                </div>
+            </div>
+            <div class="p-3">
+                {% if downstream_seq %}
+                <div class="text-[10px] font-mono text-gray-400 mb-1">&gt;{{ gene.gene_id }}_downstream_{{ downstream_len }}bp {{ gene.chromosome.name|default:"?" }}:{{ gene.end }}-{{ downstream_end }}({{ gene.strand }})</div>
+                <pre id="seq-downstream" class="text-[11px] font-mono text-gray-600 whitespace-pre-wrap break-all max-h-48 overflow-y-auto bg-gray-50 p-2.5 rounded border border-gray-100">{{ downstream_seq }}</pre>
+                {% else %}
+                <div class="text-xs text-gray-400 text-center py-6"><i class="fa-solid fa-database mr-1"></i> Downstream sequence not available. Requires indexed genome FASTA.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Chromosomal Position Overview -->
+    {% if gene.chromosome %}
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4 anim-fade">
+        <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5">
+            <h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-ruler-horizontal text-sky-500 mr-1"></i> Chromosomal Position</h2>
+        </div>
+        <div class="px-4 py-3">
+            <svg id="chr-position-svg" width="100%" height="72"></svg>
+            <div class="flex justify-between text-[9px] font-mono text-gray-400 mt-1 px-1">
+                <span>0</span>
+                <span>{{ gene.chromosome.name }} ({{ gene.chromosome.length|floatformat:0 }} bp)</span>
+                <span>{{ gene.chromosome.length|floatformat:0 }}</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick Download All -->
+    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden anim-fade">
+        <div class="bg-gray-50 border-b border-gray-200 px-4 py-2.5">
+            <h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-download text-brand-500 mr-1"></i> Download All Sequences</h2>
+        </div>
+        <div class="p-4 flex flex-wrap gap-3">
+            <a href="{% url 'genome:gene_sequence_download' gene.gene_id %}?type=genomic" class="dl-btn bg-white"><i class="fa-solid fa-dna text-brand-500"></i> Genomic FASTA</a>
+            <a href="{% url 'genome:gene_sequence_download' gene.gene_id %}?type=cds" class="dl-btn bg-white"><i class="fa-solid fa-code text-teal-500"></i> CDS FASTA</a>
+            <a href="{% url 'genome:gene_sequence_download' gene.gene_id %}?type=protein" class="dl-btn bg-white"><i class="fa-solid fa-cubes text-indigo-500"></i> Protein FASTA</a>
+            <a href="{% url 'genome:gene_sequence_download' gene.gene_id %}?type=upstream&upstream={{ upstream_len }}" class="dl-btn bg-white"><i class="fa-solid fa-arrow-left text-amber-500"></i> Upstream {{ upstream_len }}bp</a>
+            <a href="{% url 'genome:gene_sequence_download' gene.gene_id %}?type=downstream&downstream={{ downstream_len }}" class="dl-btn bg-white"><i class="fa-solid fa-arrow-right text-rose-500"></i> Downstream {{ downstream_len }}bp</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// --- Tab switching ---
+document.querySelectorAll('.seq-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+        document.querySelectorAll('.seq-tab').forEach(function(t){ t.classList.remove('active'); });
+        document.querySelectorAll('.seq-panel').forEach(function(p){ p.classList.remove('active'); });
+        tab.classList.add('active');
+        document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    });
+});
+
+// --- Copy to clipboard ---
+function copySeq(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var text = el.textContent;
+    navigator.clipboard.writeText(text).then(function() {
+        var btn = el.closest('.seq-panel').querySelector('.dl-btn');
+    });
+}
+
+// --- Expression chart ---
+{% if expression_data %}
+(function() {
+    var ctx = document.getElementById('geneExprChart');
+    if (!ctx) return;
+    var labels = {{ chart_labels_json }};
+    var values = {{ chart_values_json }};
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Expression',
+                data: values,
+                backgroundColor: 'rgba(99,102,241,0.7)',
+                borderColor: 'rgba(99,102,241,1)',
+                borderWidth: 1,
+                borderRadius: 3,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: function(ctx){ return ctx.parsed.y.toFixed(2); } } }
+            },
+            scales: {
+                x: { ticks: { font: { size: 10 }, maxRotation: 45 } },
+                y: { beginAtZero: true, ticks: { font: { size: 10 } }, title: { display: true, text: 'Expression', font: { size: 10 } } }
+            }
+        }
+    });
+})();
+{% endif %}
+
+// --- Genomic Region Viewer (drawn from the database: this gene and its neighbours) ---
+(function() {
+    var geneStart = {{ gene.start }};
+    var geneEnd = {{ gene.end }};
+    var geneStrand = "{{ gene.strand }}";
+    var geneId = "{{ gene.gene_id }}";
+    var geneSymbol = "{{ gene.symbol|default:gene.gene_id }}";
+    var chrName = "{{ gene.chromosome.name|default:'unknown' }}";
+
+    (function drawRegion() {
+        var el = document.getElementById('regionData'), svg = document.getElementById('region-svg');
+        if (!el || !svg) return;
+        var R = JSON.parse(el.textContent);
+        var w = svg.getBoundingClientRect().width || 900, m = 12, span = Math.max(1, R.end - R.start);
+        var X = function(p) { return m + (p - R.start) / span * (w - 2 * m); };
+        var esc = function(s) { return String(s).replace(/[&<>"]/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+        // Lay genes out in rows so labels do not overlap.
+        var rowEnd = [], laneH = 34, top = 30;
+        R.genes.forEach(function(g) {
+            var x0 = X(Math.max(g.start, R.start)), labelW = g.id.length * 6.2 + 10;
+            var right = Math.max(X(Math.min(g.end, R.end)), x0 + labelW);
+            var r = 0; while (rowEnd[r] !== undefined && rowEnd[r] > x0 - 4) r++;
+            rowEnd[r] = right; g.row = r;
+        });
+        var h = top + Math.max(1, rowEnd.length) * laneH + 4;
+        svg.setAttribute('height', h); svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+        var out = '<line x1="' + m + '" y1="16" x2="' + (w - m) + '" y2="16" stroke="#cbd5e1"/>';
+        var step = Math.pow(10, Math.floor(Math.log10(span / 5))); if (span / step > 10) step *= 2; if (span / step > 10) step *= 2.5;
+        for (var p = Math.ceil(R.start / step) * step; p <= R.end; p += step) {
+            out += '<line x1="' + X(p) + '" y1="12" x2="' + X(p) + '" y2="16" stroke="#94a3b8"/>' +
+                   '<text x="' + X(p) + '" y="9" font-size="10" fill="#9ca3af" text-anchor="' + (X(p) < 30 ? 'start' : (X(p) > w - 30 ? 'end' : 'middle')) + '">' + (p >= 1e6 ? (p / 1e6).toFixed(3) + ' Mb' : (p / 1e3).toFixed(0) + ' kb') + '</text>';
+        }
+        R.genes.forEach(function(g) {
+            var y = top + g.row * laneH + 8, col = g.self ? '#166f45' : '#94a3b8';
+            var x0 = X(Math.max(g.start, R.start)), x1 = X(Math.min(g.end, R.end));
+            var body = '<line x1="' + x0 + '" y1="' + y + '" x2="' + x1 + '" y2="' + y + '" stroke="' + col + '" stroke-width="1.5"/>';
+            g.exons.forEach(function(c) {   // exons with no CDS annotated (e.g. pseudogenes): shorter boxes
+                var a = X(Math.max(c[0], R.start)), b = X(Math.min(c[1], R.end));
+                if (b > a - 1) body += '<rect x="' + a + '" y="' + (y - 4) + '" width="' + Math.max(1.5, b - a) + '" height="8" fill="' + col + '" opacity="0.6"/>';
+            });
+            g.cds.forEach(function(c) {
+                var a = X(Math.max(c[0], R.start)), b = X(Math.min(c[1], R.end));
+                if (b > a - 1) body += '<rect x="' + a + '" y="' + (y - 6) + '" width="' + Math.max(1.5, b - a) + '" height="12" fill="' + col + '"/>';
+            });
+            var tip = g.strand === '-' ? x0 : x1, d = g.strand === '-' ? -6 : 6;
+            body += '<polygon points="' + tip + ',' + (y - 5) + ' ' + (tip + d) + ',' + y + ' ' + tip + ',' + (y + 5) + '" fill="' + col + '"/>';
+            body += '<text x="' + x0 + '" y="' + (y + 20) + '" font-size="11" fill="' + (g.self ? '#166f45' : '#4b5563') + '"' + (g.self ? ' font-weight="600"' : '') + '>' + esc(g.id) + '</text>';
+            var title = '<title>' + esc(g.id) + '  ' + g.start.toLocaleString() + '-' + g.end.toLocaleString() + ' (' + g.strand + ')</title>';
+            out += g.self ? '<g>' + title + body + '</g>' : '<a href="/genome/gene/' + encodeURIComponent(g.id) + '/">' + title + body + '</a>';
+        });
+        svg.innerHTML = out;
+    })();
+
+    // Gene structure SVG: real exons and CDS of each transcript, from the annotation.
+    (function drawGeneStructure() {
+        var el = document.getElementById('structureData'), svg = document.getElementById('gene-structure-svg');
+        if (!el || !svg) return;
+        var S = JSON.parse(el.textContent);
+        var w = svg.getBoundingClientRect().width || 900, m = 16, span = Math.max(1, S.end - S.start);
+        var X = function(p) { return m + (p - S.start) / span * (w - 2 * m); };
+        var esc = function(s) { return String(s).replace(/[&<>"]/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+        var rowH = 40, top = 6, col = '#166f45';
+        var h = top + S.transcripts.length * rowH + 16;
+        svg.setAttribute('height', h); svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+        var out = '';
+        S.transcripts.forEach(function(tx, k) {
+            var y = top + k * rowH + 24;
+            var ne = tx.exons.length, nc = tx.cds.length;
+            var counts = ne + (ne === 1 ? ' exon' : ' exons') + (S.direct ? '' : ', ' + (nc ? nc + ' CDS ' + (nc === 1 ? 'piece' : 'pieces') : 'no CDS'));
+            out += '<text x="' + m + '" y="' + (y - 13) + '" font-size="11" fill="#4b5563">' + esc(tx.id) + (tx.type && tx.type !== 'mRNA' ? ' (' + esc(tx.type) + ')' : '') +
+                   '<tspan fill="#9ca3af"> · ' + counts + '</tspan></text>';
+            out += '<line x1="' + X(tx.start) + '" y1="' + y + '" x2="' + X(tx.end) + '" y2="' + y + '" stroke="#9ca3af" stroke-width="1.2"/>';
+            tx.exons.forEach(function(e) {   // whole exon drawn short (UTR); CDS drawn tall on top
+                // Exons with no transcript/CDS annotated (e.g. pseudogenes): grey, medium height.
+                out += S.direct
+                    ? '<rect x="' + X(e[0]) + '" y="' + (y - 6) + '" width="' + Math.max(1.5, X(e[1]) - X(e[0])) + '" height="12" fill="#9ca3af">'
+                    : '<rect x="' + X(e[0]) + '" y="' + (y - 4) + '" width="' + Math.max(1.5, X(e[1]) - X(e[0])) + '" height="8" fill="' + col + '" opacity="0.45">';
+                out += '<title>exon ' + e[0].toLocaleString() + '-' + e[1].toLocaleString() + '</title></rect>';
+            });
+            tx.cds.forEach(function(c) {
+                out += '<rect x="' + X(c[0]) + '" y="' + (y - 8) + '" width="' + Math.max(1.5, X(c[1]) - X(c[0])) + '" height="16" fill="' + col + '"><title>CDS ' + c[0].toLocaleString() + '-' + c[1].toLocaleString() + '</title></rect>';
+            });
+            var tip = S.strand === '-' ? X(tx.start) - 3 : X(tx.end) + 3, d = S.strand === '-' ? -7 : 7;
+            out += '<polygon points="' + tip + ',' + (y - 5) + ' ' + (tip + d) + ',' + y + ' ' + tip + ',' + (y + 5) + '" fill="' + col + '"/>';
+        });
+        var by = h - 3;
+        out += '<text x="' + m + '" y="' + by + '" font-size="10" fill="#9ca3af">' + chrName + ':' + S.start.toLocaleString() + '</text>';
+        out += '<text x="' + (w - m) + '" y="' + by + '" font-size="10" fill="#9ca3af" text-anchor="end">' + S.end.toLocaleString() + ' · strand ' + esc(S.strand) + '</text>';
+        svg.innerHTML = out;
+    })();
+
+    // Chromosomal position SVG
+    {% if gene.chromosome %}
+    (function() {
+        var chrSvg = document.getElementById('chr-position-svg');
+        if (!chrSvg) return;
+        var w = chrSvg.getBoundingClientRect().width || 700;
+        var h = 72;
+        chrSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+        var chrLen = {{ gene.chromosome.length|default:0 }} || 1;
+        var margin = 10;
+        var barW = w - margin * 2;
+        var barH = 16;
+        var barY = 12;
+
+        // Chromosome bar
+        var html = '<rect x="'+margin+'" y="'+barY+'" width="'+barW+'" height="'+barH+'" rx="8" fill="#e2e8f0"/>';
+        // Centromere hint
+        html += '<rect x="'+(margin + barW*0.45)+'" y="'+barY+'" width="'+(barW*0.1)+'" height="'+barH+'" fill="#cbd5e1"/>';
+
+        // Gene position marker
+        var genePos = margin + (geneStart / chrLen) * barW;
+        var genePosEnd = margin + (geneEnd / chrLen) * barW;
+        var markerW = Math.max(genePosEnd - genePos, 3);
+        html += '<rect x="'+genePos+'" y="'+(barY-2)+'" width="'+markerW+'" height="'+(barH+4)+'" rx="1" fill="#dc2626" opacity="0.85"/>';
+
+        // Arrow pointing to gene
+        html += '<line x1="'+(genePos + markerW/2)+'" y1="'+(barY+barH+4)+'" x2="'+(genePos + markerW/2)+'" y2="'+(barY+barH+14)+'" stroke="#dc2626" stroke-width="1.5"/>';
+        // Keep the labels inside the box near either end of the chromosome.
+        var cx = genePos + markerW/2, anchor = cx < 90 ? 'start' : (cx > w - 90 ? 'end' : 'middle');
+        var lx = anchor === 'start' ? Math.max(cx, 2) : (anchor === 'end' ? Math.min(cx, w - 2) : cx);
+        html += '<text x="'+lx+'" y="'+(barY+barH+26)+'" text-anchor="'+anchor+'" font-size="11" fill="#dc2626" font-weight="600">'+geneId+'</text>';
+        html += '<text x="'+lx+'" y="'+(barY+barH+40)+'" text-anchor="'+anchor+'" font-size="10" fill="#9ca3af">'+geneStart.toLocaleString()+'-'+geneEnd.toLocaleString()+'</text>';
+
+        chrSvg.innerHTML = html;
+    })();
+    {% endif %}
+})();
+</script>
+{% endblock %}

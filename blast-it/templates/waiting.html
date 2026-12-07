@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}ViroBlast - Processing{% endblock %}
+
+{% block extra_head %}
+<meta http-equiv="refresh" content="10;URL={{ url_for('blast_result', job_id=job_id) }}">
+<script>
+var dots = 0;
+function updateProgress() {
+    var progressElement = document.getElementById('progress-dots');
+    dots = (dots + 1) % 7;
+    var dotString = '';
+    for (var i = 0; i < dots; i++) {
+        dotString += '●';
+    }
+    progressElement.innerHTML = dotString;
+}
+
+// Check job status periodically
+function checkStatus() {
+    fetch('/check_status/{{ job_id }}')
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'complete') {
+                window.location.href = '{{ url_for("blast_result", job_id=job_id) }}';
+            } else if (data.status === 'error') {
+                document.getElementById('status-message').innerHTML = 
+                    '<p style="color: red;">Error: ' + data.message + '</p>';
+            }
+        })
+        .catch(error => {
+            console.log('Status check failed:', error);
+        });
+}
+
+window.onload = function() {
+    setInterval(updateProgress, 500);
+    setInterval(checkStatus, 5000);
+};
+</script>
+{% endblock %}
+
+{% block content %}
+<div id="indent">
+    <div class='box'>
+        <div id="title">
+            <span><strong>BLAST Search in Progress</strong></span>
+        </div>
+        
+        <div id="status-message">
+            <p><strong>Your job is being processed <span id="progress-dots">●</span></strong></p>
+            <p>Your job ID is <strong>{{ job_id }}</strong>.</p>
+            <p>Please wait here to watch the progress of your job.</p>
+            <p>This page will update itself automatically until search is done.</p>
+        </div>
+        
+        <div style="margin-top: 20px;">
+            <p><a href="{{ url_for('index') }}">Submit another search</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Download Cart — AmaranthusDB{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-8">
+    <div class="flex items-center mb-6">
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-brand-100 mr-3"><i class="fa-solid fa-cart-shopping text-brand-700"></i></span>
+        <div><h1 class="text-xl font-bold">Download Cart</h1><p class="text-gray-500 text-sm">{{ cart_items|length }} selected file{{ cart_items|pluralize }} ready for download.</p></div>
+    </div>
+    <div class="bg-white border border-gray-200 rounded-xl p-5">
+        {% if cart_items %}
+        <ul class="divide-y divide-gray-100 mb-4">
+            {% for item in cart_items %}
+            <li class="flex items-center justify-between py-2 text-sm">
+                <div>
+                    <div class="font-medium text-gray-700">{{ item.assembly_name }}</div>
+                    <div class="text-xs text-gray-400">{{ item.label }}</div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <a href="{{ item.download_url }}" class="text-brand-600 hover:text-brand-800 text-xs" title="Download file"><i class="fa-solid fa-download"></i></a>
+                    <button type="button" class="cart-remove text-red-400 hover:text-red-600 text-xs" data-assembly="{{ item.assembly_id }}" data-type="{{ item.file_type }}" title="Remove file"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        <div class="flex gap-2">
+            <button type="button" id="cart-download-all" class="bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"><i class="fa-solid fa-download mr-1"></i> Download All</button>
+            <button type="button" id="cart-clear" class="border border-gray-300 text-gray-600 hover:bg-gray-50 text-sm font-semibold px-4 py-2 rounded-lg transition"><i class="fa-solid fa-trash mr-1"></i> Clear</button>
+        </div>
+        {% else %}
+        <div class="text-center py-8">
+            <i class="fa-solid fa-cart-shopping text-4xl text-gray-300 mb-3"></i>
+            <p class="text-gray-500 text-sm">Your download cart is empty.</p>
+            <a href="{% url 'genome:downloads' %}" class="inline-block mt-3 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"><i class="fa-solid fa-download mr-1"></i> Browse Downloads</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+<script>
+function getCookie(name) {
+    return document.cookie.split('; ').find(function(row) { return row.startsWith(name + '='); })?.split('=')[1] || '';
+}
+function postCart(url, payload) {
+    return fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken')},
+        body: payload ? JSON.stringify(payload) : null,
+    }).then(function(response) { return response.json(); });
+}
+document.querySelectorAll('.cart-remove').forEach(function(button) {
+    button.addEventListener('click', function() {
+        postCart('{% url "cart_remove" %}', {assembly_id: Number(button.dataset.assembly), file_type: button.dataset.type})
+            .then(function() { window.location.reload(); });
+    });
+});
+document.getElementById('cart-clear')?.addEventListener('click', function() {
+    postCart('{% url "cart_clear" %}').then(function() { window.location.reload(); });
+});
+document.getElementById('cart-download-all')?.addEventListener('click', function() {
+    postCart('{% url "cart_checkout" %}').then(function(data) {
+        data.items.forEach(function(item, index) {
+            window.setTimeout(function() {
+                var link = document.createElement('a');
+                link.href = item.download_url;
+                link.download = '';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+            }, index * 350);
+        });
+        window.setTimeout(function() { window.location.reload(); }, data.items.length * 350 + 500);
+    });
+});
+</script>
+{% endblock %}

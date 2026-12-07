@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}News — AmaranthusDB{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-8">
+    {% if article %}
+    <h1 class="text-xl font-bold mb-2">{{ article.title }}</h1>
+    <p class="text-xs text-gray-400 mb-4">{{ article.date|date:"N j, Y" }}</p>
+    <div class="bg-white border border-gray-200 rounded-xl p-5">{{ article.body }}</div>
+    {% else %}
+    <div class="bg-white border border-gray-200 rounded-xl p-8 text-center">
+        <i class="fa-solid fa-newspaper text-4xl text-gray-300 mb-3"></i>
+        <p class="text-gray-500 text-sm">Article not found.</p>
+        <a href="{% url 'news_list' %}" class="inline-block mt-3 text-brand-600 hover:text-brand-800 text-sm font-semibold"><i class="fa-solid fa-arrow-left mr-1"></i> Back to News</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

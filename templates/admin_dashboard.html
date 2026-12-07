@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - AmaranthusDB{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-brand-600">Home</a> &raquo; Admin Dashboard
+    </div>
+
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+        <h1 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-gauge-high text-brand-600 mr-2"></i>Admin Dashboard</h1>
+        <span class="text-xs text-gray-400"><i class="fa-solid fa-user-shield mr-1"></i>{{ user.username }} (staff)</span>
+    </div>
+
+    <!-- Stats cards -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+        <div class="bg-white rounded-xl border border-gray-200 p-4 text-center">
+            <div class="text-2xl font-bold text-brand-600">{{ species_list|length }}</div>
+            <div class="text-[10px] text-gray-500 mt-1">Species</div>
+        </div>
+        <div class="bg-white rounded-xl border border-gray-200 p-4 text-center">
+            <div class="text-2xl font-bold text-brand-600">{{ assemblies|length }}</div>
+            <div class="text-[10px] text-gray-500 mt-1">Assemblies</div>
+        </div>
+        <div class="bg-white rounded-xl border border-gray-200 p-4 text-center">
+            <div class="text-2xl font-bold text-brand-600">{{ gene_count }}</div>
+            <div class="text-[10px] text-gray-500 mt-1">Genes</div>
+        </div>
+        <div class="bg-white rounded-xl border border-gray-200 p-4 text-center">
+            <div class="text-2xl font-bold text-brand-600">{{ chr_count }}</div>
+            <div class="text-[10px] text-gray-500 mt-1">Chromosomes</div>
+        </div>
+        <div class="bg-white rounded-xl border border-gray-200 p-4 text-center">
+            <div class="text-2xl font-bold text-brand-600">{{ annotation_count }}</div>
+            <div class="text-[10px] text-gray-500 mt-1">Annotations</div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- ===== Species Management ===== -->
+        <div class="bg-white rounded-xl border border-gray-200">
+            <div class="bg-slate-800 text-white px-5 py-3 rounded-t-xl flex items-center justify-between">
+                <h2 class="text-sm font-semibold"><svg class="adb-ico text-brand-400 mr-1.5" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-species"></use></svg>Species</h2>
+                <button onclick="togglePanel('speciesForm')" class="text-xs bg-brand-600 hover:bg-brand-500 text-white px-3 py-1 rounded-lg transition"><i class="fa-solid fa-plus mr-1"></i>Add</button>
+            </div>
+            <!-- Add form (hidden) -->
+            <div id="speciesForm" class="hidden border-b border-gray-200 p-4 bg-gray-50">
+                <form onsubmit="submitSpecies(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {% csrf_token %}
+                    <input name="name" required placeholder="Species name *" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="common_name" placeholder="Common name" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="family" placeholder="Family" value="Amaranthaceae" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="order" placeholder="Order" value="Caryophyllales" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="clade" placeholder="Clade" value="Eudicots" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="taxonomy_id" placeholder="Taxonomy ID" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="ploidy" placeholder="Ploidy (e.g. 2x)" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="chromosome_number" type="number" placeholder="Chromosome number (2n)" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <textarea name="description" placeholder="Description" rows="2" class="md:col-span-2 border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none"></textarea>
+                    <div class="md:col-span-2 flex gap-2">
+                        <button type="submit" class="bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition"><i class="fa-solid fa-check mr-1"></i>Save Species</button>
+                        <button type="button" onclick="togglePanel('speciesForm')" class="text-xs text-gray-500 hover:text-gray-700 px-3 py-2">Cancel</button>
+                    </div>
+                </form>
+            </div>
+            <div class="max-h-72 overflow-y-auto">
+                <table class="w-full text-xs" id="speciesTable">
+                    <thead class="bg-gray-50 sticky top-0">
+                        <tr class="text-left text-gray-500 uppercase tracking-wider text-[10px]">
+                            <th class="px-4 py-2 font-semibold">ID</th>
+                            <th class="px-4 py-2 font-semibold">Species</th>
+                            <th class="px-4 py-2 font-semibold">Common Name</th>
+                            <th class="px-4 py-2 font-semibold">Family</th>
+                            <th class="px-4 py-2 font-semibold text-center">2n</th>
+                            <th class="px-4 py-2 font-semibold text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        {% for sp in species_list %}
+                        <tr id="species-row-{{ sp.pk }}" class="hover:bg-gray-50">
+                            <td class="px-4 py-2 text-gray-400">{{ sp.pk }}</td>
+                            <td class="px-4 py-2 font-medium"><em>{{ sp.name }}</em></td>
+                            <td class="px-4 py-2 text-gray-500">{{ sp.common_name|default:"-" }}</td>
+                            <td class="px-4 py-2 text-gray-500">{{ sp.family }}</td>
+                            <td class="px-4 py-2 text-gray-500 text-center">{{ sp.chromosome_number|default:"-" }}</td>
+                            <td class="px-4 py-2 text-center">
+                                <button onclick="deleteItem('{% url 'admin_delete_species' sp.pk %}','species-row-{{ sp.pk }}')" class="text-red-400 hover:text-red-600 bg-transparent border-0 cursor-pointer text-xs" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="px-4 py-6 text-center text-gray-400">No species yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ===== Assembly Management ===== -->
+        <div class="bg-white rounded-xl border border-gray-200">
+            <div class="bg-slate-800 text-white px-5 py-3 rounded-t-xl flex items-center justify-between">
+                <h2 class="text-sm font-semibold"><i class="fa-solid fa-database text-sky-400 mr-1.5"></i>Assemblies</h2>
+                <button onclick="togglePanel('assemblyForm')" class="text-xs bg-brand-600 hover:bg-brand-500 text-white px-3 py-1 rounded-lg transition"><i class="fa-solid fa-plus mr-1"></i>Add</button>
+            </div>
+            <div id="assemblyForm" class="hidden border-b border-gray-200 p-4 bg-gray-50">
+                <form onsubmit="submitAssembly(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {% csrf_token %}
+                    <select name="species" required class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                        <option value="">Select species *</option>
+                        {% for sp in species_list %}
+                        <option value="{{ sp.pk }}">{{ sp.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <input name="assembly_name" required placeholder="Assembly name *" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="assembly_accession" placeholder="Accession (GCA_...)" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <select name="assembly_level" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                        <option value="chromosome">Chromosome</option>
+                        <option value="scaffold">Scaffold</option>
+                        <option value="contig">Contig</option>
+                        <option value="complete">Complete Genome</option>
+                    </select>
+                    <input name="genome_size_mb" type="number" step="0.01" placeholder="Genome size (Mb)" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="num_chromosomes" type="number" placeholder="# Chromosomes" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="num_genes" type="number" placeholder="# Genes" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="busco_complete" type="number" step="0.1" placeholder="BUSCO complete (%)" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="annotation_source" placeholder="Annotation source" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="submitter" placeholder="Submitter / Lab" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="source_url" placeholder="Source URL" class="md:col-span-2 border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <div class="md:col-span-2 flex gap-2">
+                        <button type="submit" class="bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition"><i class="fa-solid fa-check mr-1"></i>Save Assembly</button>
+                        <button type="button" onclick="togglePanel('assemblyForm')" class="text-xs text-gray-500 hover:text-gray-700 px-3 py-2">Cancel</button>
+                    </div>
+                </form>
+            </div>
+            <div class="max-h-72 overflow-y-auto">
+                <table class="w-full text-xs" id="assemblyTable">
+                    <thead class="bg-gray-50 sticky top-0">
+                        <tr class="text-left text-gray-500 uppercase tracking-wider text-[10px]">
+                            <th class="px-4 py-2 font-semibold">ID</th>
+                            <th class="px-4 py-2 font-semibold">Species</th>
+                            <th class="px-4 py-2 font-semibold">Assembly</th>
+                            <th class="px-4 py-2 font-semibold">Level</th>
+                            <th class="px-4 py-2 font-semibold">Genes</th>
+                            <th class="px-4 py-2 font-semibold text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        {% for asm in assemblies %}
+                        <tr id="asm-row-{{ asm.pk }}" class="hover:bg-gray-50">
+                            <td class="px-4 py-2 text-gray-400">{{ asm.pk }}</td>
+                            <td class="px-4 py-2 text-gray-500"><em>{{ asm.species.name }}</em></td>
+                            <td class="px-4 py-2 font-medium">{{ asm.full_display_name }}</td>
+                            <td class="px-4 py-2 text-gray-500">{{ asm.assembly_level }}</td>
+                            <td class="px-4 py-2 text-gray-500">{{ asm.num_genes|default:"-" }}</td>
+                            <td class="px-4 py-2 text-center">
+                                <button onclick="deleteItem('{% url 'admin_delete_assembly' asm.pk %}','asm-row-{{ asm.pk }}')" class="text-red-400 hover:text-red-600 bg-transparent border-0 cursor-pointer text-xs" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="px-4 py-6 text-center text-gray-400">No assemblies yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ===== Gene Management ===== -->
+        <div class="bg-white rounded-xl border border-gray-200 lg:col-span-2">
+            <div class="bg-slate-800 text-white px-5 py-3 rounded-t-xl flex items-center justify-between">
+                <h2 class="text-sm font-semibold"><i class="fa-solid fa-dna text-amber-400 mr-1.5"></i>Genes <span class="text-xs text-gray-400 font-normal ml-2">({{ gene_count }} total — showing recent 20)</span></h2>
+                <button onclick="togglePanel('geneForm')" class="text-xs bg-brand-600 hover:bg-brand-500 text-white px-3 py-1 rounded-lg transition"><i class="fa-solid fa-plus mr-1"></i>Add</button>
+            </div>
+            <div id="geneForm" class="hidden border-b border-gray-200 p-4 bg-gray-50">
+                <form onsubmit="submitGene(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    {% csrf_token %}
+                    <input name="gene_id" required placeholder="Gene ID *" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <select name="assembly" required class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                        <option value="">Select assembly *</option>
+                        {% for asm in assemblies %}
+                        <option value="{{ asm.pk }}">{{ asm.full_display_name }}</option>
+                        {% endfor %}
+                    </select>
+                    <input name="symbol" placeholder="Symbol" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="name" placeholder="Gene name" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="gene_type" placeholder="Type" value="protein_coding" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="start" type="number" required placeholder="Start *" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="end" type="number" required placeholder="End *" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <select name="strand" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                        <option value="+">+ (forward)</option>
+                        <option value="-">- (reverse)</option>
+                    </select>
+                    <input name="locus_tag" placeholder="Locus tag" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <input name="ncbi_gene_id" placeholder="NCBI Gene ID" class="border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                    <textarea name="description" placeholder="Description" rows="2" class="md:col-span-2 border border-gray-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-400 focus:outline-none"></textarea>
+                    <div class="md:col-span-4 flex gap-2">
+                        <button type="submit" class="bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition"><i class="fa-solid fa-check mr-1"></i>Save Gene</button>
+                        <button type="button" onclick="togglePanel('geneForm')" class="text-xs text-gray-500 hover:text-gray-700 px-3 py-2">Cancel</button>
+                    </div>
+                </form>
+            </div>
+            <div class="max-h-80 overflow-y-auto">
+                <table class="w-full text-xs" id="geneTable">
+                    <thead class="bg-gray-50 sticky top-0">
+                        <tr class="text-left text-gray-500 uppercase tracking-wider text-[10px]">
+                            <th class="px-4 py-2 font-semibold">Gene ID</th>
+                            <th class="px-4 py-2 font-semibold">Symbol</th>
+                            <th class="px-4 py-2 font-semibold">Species</th>
+                            <th class="px-4 py-2 font-semibold">Assembly</th>
+                            <th class="px-4 py-2 font-semibold">Chr</th>
+                            <th class="px-4 py-2 font-semibold">Start</th>
+                            <th class="px-4 py-2 font-semibold">End</th>
+                            <th class="px-4 py-2 font-semibold">Type</th>
+                            <th class="px-4 py-2 font-semibold text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        {% for g in recent_genes %}
+                        <tr id="gene-row-{{ g.gene_id }}" class="hover:bg-gray-50">
+                            <td class="px-4 py-2 font-medium text-brand-700"><a href="{% url 'genome:gene_detail' g.gene_id %}" class="hover:underline">{{ g.gene_id }}</a></td>
+                            <td class="px-4 py-2 text-gray-600">{{ g.symbol|default:"-" }}</td>
+                            <td class="px-4 py-2 text-gray-500"><em>{{ g.assembly.species.name }}</em></td>
+                            <td class="px-4 py-2 text-gray-500">{{ g.assembly.full_display_name }}</td>
+                            <td class="px-4 py-2 text-gray-500">{{ g.chromosome.name|default:"-" }}</td>
+                            <td class="px-4 py-2 text-gray-500">{{ g.start }}</td>
+                            <td class="px-4 py-2 text-gray-500">{{ g.end }}</td>
+                            <td class="px-4 py-2 text-gray-500">{{ g.gene_type }}</td>
+                            <td class="px-4 py-2 text-center">
+                                <button onclick="deleteItem('{% url 'admin_delete_gene' g.gene_id %}','gene-row-{{ g.gene_id }}')" class="text-red-400 hover:text-red-600 bg-transparent border-0 cursor-pointer text-xs" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="9" class="px-4 py-6 text-center text-gray-400">No genes yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Quick links -->
+    <div class="mt-6 flex flex-wrap gap-3">
+        <a href="/admin/" class="text-xs bg-white border border-gray-200 hover:border-brand-300 text-gray-600 hover:text-brand-700 px-4 py-2 rounded-lg transition"><i class="fa-solid fa-cog mr-1"></i>Django Admin</a>
+        <a href="{% url 'genome:species_list' %}" class="text-xs bg-white border border-gray-200 hover:border-brand-300 text-gray-600 hover:text-brand-700 px-4 py-2 rounded-lg transition"><svg class="adb-ico mr-1" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-species"></use></svg>View Species</a>
+        <a href="{% url 'genome:gene_search' %}" class="text-xs bg-white border border-gray-200 hover:border-brand-300 text-gray-600 hover:text-brand-700 px-4 py-2 rounded-lg transition"><i class="fa-solid fa-dna mr-1"></i>Gene Search</a>
+        <a href="{% url 'genome:statistics' %}" class="text-xs bg-white border border-gray-200 hover:border-brand-300 text-gray-600 hover:text-brand-700 px-4 py-2 rounded-lg transition"><i class="fa-solid fa-chart-bar mr-1"></i>Statistics</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function getCookie(name) {
+    var val = null;
+    document.cookie.split(';').forEach(function(c) {
+        c = c.trim();
+        if (c.startsWith(name + '=')) val = decodeURIComponent(c.substring(name.length + 1));
+    });
+    return val;
+}
+
+function togglePanel(id) {
+    document.getElementById(id).classList.toggle('hidden');
+}
+
+function deleteItem(url, rowId) {
+    if (!confirm('Are you sure you want to delete this item? This cannot be undone.')) return;
+    fetch(url, {
+        method: 'POST',
+        headers: {'X-CSRFToken': getCookie('csrftoken')}
+    }).then(function(r) { return r.json(); }).then(function(d) {
+        if (d.ok) {
+            var row = document.getElementById(rowId);
+            if (row) row.remove();
+        } else {
+            alert(d.error || 'Delete failed.');
+        }
+    });
+}
+
+function submitSpecies(e) {
+    e.preventDefault();
+    var fd = new FormData(e.target);
+    fetch('{% url "admin_add_species" %}', {
+        method: 'POST',
+        headers: {'X-CSRFToken': getCookie('csrftoken')},
+        body: fd
+    }).then(function(r) { return r.json(); }).then(function(d) {
+        if (d.ok) { location.reload(); }
+        else { alert(d.error || 'Failed to add species.'); }
+    });
+}
+
+function submitAssembly(e) {
+    e.preventDefault();
+    var fd = new FormData(e.target);
+    fetch('{% url "admin_add_assembly" %}', {
+        method: 'POST',
+        headers: {'X-CSRFToken': getCookie('csrftoken')},
+        body: fd
+    }).then(function(r) { return r.json(); }).then(function(d) {
+        if (d.ok) { location.reload(); }
+        else { alert(d.error || 'Failed to add assembly.'); }
+    });
+}
+
+function submitGene(e) {
+    e.preventDefault();
+    var fd = new FormData(e.target);
+    fetch('{% url "admin_add_gene" %}', {
+        method: 'POST',
+        headers: {'X-CSRFToken': getCookie('csrftoken')},
+        body: fd
+    }).then(function(r) { return r.json(); }).then(function(d) {
+        if (d.ok) { location.reload(); }
+        else { alert(d.error || 'Failed to add gene.'); }
+    });
+}
+</script>
+{% endblock %}

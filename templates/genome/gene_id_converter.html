@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Gene ID Converter - AmaranthusDB{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-green-700">Home</a> &raquo; Gene ID Converter
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <div class="lg:col-span-3">
+            <div class="border border-gray-200 rounded bg-white">
+                <div class="page-title-bar px-4 py-2">
+                    <h1 class="text-white font-bold text-sm"><svg class="adb-ico text-violet-500 mr-1.5" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-converter"></use></svg>Gene ID Converter</h1>
+                </div>
+                <div class="p-4">
+                    <p class="text-xs text-gray-600 mb-4">
+                        Convert gene IDs between different annotation versions or assemblies. Paste gene IDs and select source/target versions.
+                    </p>
+
+                    <form method="post" action="{% url 'genome:gene_id_converter' %}">
+                        {% csrf_token %}
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Source Version</label>
+                                <select name="source_version" class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:border-green-500">
+                                    <option value="">-- Select --</option>
+                                    {% for asm in converter_assemblies %}
+                                    <option value="{{ asm.pk }}" {% if form_values.source_version == asm.pk|stringformat:"s" %}selected{% endif %}>{{ asm.full_display_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Target Version</label>
+                                <select name="target_version" class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:border-green-500">
+                                    <option value="">-- Select --</option>
+                                    {% for asm in converter_assemblies %}
+                                    <option value="{{ asm.pk }}" {% if form_values.target_version == asm.pk|stringformat:"s" %}selected{% endif %}>{{ asm.full_display_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Gene IDs (one per line or comma-separated)</label>
+                            <textarea name="gene_ids" rows="6" placeholder="AH001001&#10;AH001002&#10;AH001003"
+                                class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm font-mono focus:outline-none focus:border-green-500">{{ form_values.gene_ids }}</textarea>
+                        </div>
+                        <button type="submit" class="px-4 py-1.5 bg-green-700 text-white rounded text-sm hover:bg-green-800">
+                            <i class="fa-solid fa-right-left mr-1"></i> Convert
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            {% if error %}
+            <div class="mt-4 border border-red-200 bg-red-50 rounded px-4 py-3 text-xs text-red-700">
+                <i class="fa-solid fa-circle-exclamation mr-1"></i> {{ error }}
+            </div>
+            {% endif %}
+
+            {% if results %}
+            <div class="mt-4 border border-gray-200 rounded bg-white">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+                    <h2 class="text-sm font-semibold text-gray-700">Conversion Results ({{ results|length }} IDs)</h2>
+                </div>
+                <table class="w-full text-xs">
+                    <thead>
+                        <tr class="bg-gray-50 text-left text-gray-600">
+                            <th class="px-4 py-2 font-semibold">Source ID</th>
+                            <th class="px-4 py-2 font-semibold">Resolved Source Gene</th>
+                            <th class="px-4 py-2 font-semibold">Target ID</th>
+                            <th class="px-4 py-2 font-semibold">Symbol</th>
+                            <th class="px-4 py-2 font-semibold">Matched By</th>
+                            <th class="px-4 py-2 font-semibold">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        {% for r in results %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-2 font-mono">{{ r.source_id }}</td>
+                            <td class="px-4 py-2 font-mono">{{ r.source_gene_id }}</td>
+                            <td class="px-4 py-2 font-mono">
+                                {% if r.status == "Mapped" %}
+                                {% for tid in r.target_ids %}<a href="{% url 'genome:gene_detail' tid %}" class="text-green-700 hover:underline block">{{ tid }}</a>{% endfor %}
+                                {% else %}
+                                <span class="text-gray-400">{{ r.target_id }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-4 py-2">{{ r.symbol }}</td>
+                            <td class="px-4 py-2">{{ r.matched_by }}</td>
+                            <td class="px-4 py-2">
+                                {% if r.status == "Mapped" %}
+                                <span class="text-green-700 font-semibold">{{ r.status }}</span>
+                                {% elif r.status == "No mapping" %}
+                                <span class="text-amber-600">{{ r.status }}</span>
+                                {% else %}
+                                <span class="text-red-500">{{ r.status }}</span>
+                                {% endif %}
+                                <div class="text-[10px] text-gray-400 mt-0.5">{{ r.note }}</div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+
+        <div>
+            <div class="border border-gray-200 rounded bg-white">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+                    <h3 class="text-xs font-semibold text-gray-700">About</h3>
+                </div>
+                <div class="p-4 text-[11px] text-gray-600 space-y-2">
+                    <p>Use this tool to resolve gene identifiers within an assembly and convert IDs when mapping records are available.</p>
+                    <p>Same-assembly conversion resolves gene ID, symbol, locus tag, or NCBI GeneID to the database gene ID.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Sequence Fetch - AmaranthusDB{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-green-700">Home</a> &raquo; Sequence Fetch
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <!-- Form -->
+        <div class="lg:col-span-3">
+            <div class="border border-gray-200 rounded bg-white">
+                <div class="page-title-bar px-4 py-2 flex justify-between">
+                    <h1 class="text-white font-bold text-sm"><i class="fa-solid fa-file-code text-sky-500 mr-1.5"></i>Sequence Fetch</h1>
+                    <span class="text-xs text-gray-400">Indexed FASTA extraction</span>
+                </div>
+                <div class="p-4">
+                    <p class="text-xs text-gray-600 mb-4">
+                        Extract nucleotide or protein sequences from <em>Amaranthus</em> genome, CDS, or peptide files by genomic region or gene list.
+                    </p>
+
+                    <form method="post" action="{% url 'genome:sequence_fetch' %}">
+                        {% csrf_token %}
+
+                        <!-- Fetch type tabs -->
+                        <div class="flex border-b border-gray-200 mb-4 text-xs">
+                            <button type="button" onclick="showTab('region')" id="tab-region" class="px-4 py-2 font-semibold border-b-2 border-green-700 text-green-700">By Region</button>
+                            <button type="button" onclick="showTab('gene_list')" id="tab-gene_list" class="px-4 py-2 font-semibold text-gray-500 hover:text-gray-700">By Gene List</button>
+                        </div>
+
+                        <input type="hidden" name="fetch_type" id="fetch_type" value="{{ form_values.fetch_type|default:'region' }}">
+
+                        <!-- Species / Assembly -->
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Species</label>
+                                <select name="species" id="species-select" class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:border-green-500">
+                                    <option value="">All species</option>
+                                    {% for sp in species_list %}
+                                    <option value="{{ sp.pk }}" {% if form_values.species == sp.pk|stringformat:"s" %}selected{% endif %}>{{ sp.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Assembly</label>
+                                <select name="assembly" id="assembly-select" class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:border-green-500">
+                                    <option value="">Auto-select available assembly</option>
+                                    {% for asm in assemblies %}
+                                    <option value="{{ asm.pk }}" data-species="{{ asm.species_id }}" {% if form_values.assembly == asm.pk|stringformat:"s" %}selected{% endif %}>
+                                        {{ asm.full_display_name }}{% if asm.assembly_accession %} ({{ asm.assembly_accession }}){% endif %}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Sequence Type</label>
+                                <select name="seq_type" class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:border-green-500">
+                                    <option value="genome" {% if form_values.seq_type == 'genome' %}selected{% endif %}>Genome/gene span</option>
+                                    <option value="cds" {% if form_values.seq_type == 'cds' %}selected{% endif %}>CDS</option>
+                                    <option value="pep" {% if form_values.seq_type == 'pep' %}selected{% endif %}>Protein translation</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Output Format</label>
+                                <select name="format" class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:border-green-500">
+                                    <option value="fasta">FASTA</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Region inputs -->
+                        <div id="panel-region">
+                            <div class="grid grid-cols-3 gap-3 mb-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-600 mb-1">Chromosome</label>
+                                    <input type="text" name="chrom" placeholder="Chr1" class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:border-green-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-600 mb-1">Start</label>
+                                    <input type="number" name="start" placeholder="1000000" class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:border-green-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-600 mb-1">End</label>
+                                    <input type="number" name="end" placeholder="2000000" class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:border-green-500">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Gene list inputs -->
+                        <div id="panel-gene_list" class="hidden">
+                            <div class="mb-4">
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Gene IDs (one per line or comma-separated)</label>
+                                <textarea name="gene_ids" rows="5" placeholder="AH001001&#10;AH001002&#10;AH001003"
+                                    class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm font-mono focus:outline-none focus:border-green-500"></textarea>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="px-4 py-1.5 bg-green-700 text-white rounded text-sm hover:bg-green-800">
+                            <i class="fa-solid fa-download mr-1"></i> Fetch Sequences
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            {% if error %}
+            <div class="mt-4 border border-red-200 bg-red-50 rounded px-4 py-3 text-xs text-red-700">
+                <i class="fa-solid fa-circle-exclamation mr-1"></i> {{ error }}
+            </div>
+            {% endif %}
+
+            {% if result %}
+            <div class="mt-4 border border-gray-200 rounded bg-white">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2 flex justify-between items-center">
+                    <h2 class="text-sm font-semibold text-gray-700">Result</h2>
+                    <button onclick="copyResult()" class="text-xs text-green-700 hover:underline"><i class="fa-solid fa-copy mr-1"></i>Copy</button>
+                </div>
+                <div class="p-4">
+                    <pre id="result-text" class="text-xs font-mono bg-gray-50 p-3 rounded overflow-x-auto max-h-64 overflow-y-auto">{{ result.fasta|default:"" }}</pre>
+                    {% if result.note %}
+                    <p class="text-xs text-yellow-700 mt-3"><i class="fa-solid fa-circle-info mr-1"></i> {{ result.note }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar help -->
+        <div>
+            <div class="border border-gray-200 rounded bg-white">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+                    <h3 class="text-xs font-semibold text-gray-700">About Sequence Fetch</h3>
+                </div>
+                <div class="p-4 text-[11px] text-gray-600 space-y-2">
+                    <p>This tool extracts sequences from indexed FASTA files attached to genome assemblies.</p>
+                    <p><strong>By Region:</strong> Select an assembly, then provide chromosome name, start, and end coordinates.</p>
+                    <p><strong>By Gene List:</strong> Provide gene IDs to extract genomic spans, CDS, or translated protein sequences.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function showTab(tab) {
+    document.getElementById('fetch_type').value = tab;
+    document.getElementById('panel-region').classList.toggle('hidden', tab !== 'region');
+    document.getElementById('panel-gene_list').classList.toggle('hidden', tab !== 'gene_list');
+    document.getElementById('tab-region').classList.toggle('border-green-700', tab === 'region');
+    document.getElementById('tab-region').classList.toggle('text-green-700', tab === 'region');
+    document.getElementById('tab-region').classList.toggle('text-gray-500', tab !== 'region');
+    document.getElementById('tab-region').classList.toggle('border-b-2', tab === 'region');
+    document.getElementById('tab-gene_list').classList.toggle('border-green-700', tab === 'gene_list');
+    document.getElementById('tab-gene_list').classList.toggle('text-green-700', tab === 'gene_list');
+    document.getElementById('tab-gene_list').classList.toggle('text-gray-500', tab !== 'gene_list');
+    document.getElementById('tab-gene_list').classList.toggle('border-b-2', tab === 'gene_list');
+}
+function filterAssemblies() {
+    var species = document.getElementById('species-select').value;
+    var assemblySelect = document.getElementById('assembly-select');
+    var selectedVisible = false;
+    Array.from(assemblySelect.options).forEach(function(option) {
+        if (!option.dataset.species) {
+            option.hidden = false;
+            return;
+        }
+        var visible = !species || option.dataset.species === species;
+        option.hidden = !visible;
+        if (option.selected && visible) {
+            selectedVisible = true;
+        }
+    });
+    if (!selectedVisible && species) {
+        assemblySelect.value = '';
+    }
+}
+function copyResult() {
+    var text = document.getElementById('result-text').textContent;
+    navigator.clipboard.writeText(text);
+}
+document.getElementById('species-select').addEventListener('change', filterAssemblies);
+filterAssemblies();
+showTab(document.getElementById('fetch_type').value || 'region');
+</script>
+{% endblock %}

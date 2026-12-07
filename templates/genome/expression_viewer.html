@@ -1,0 +1,382 @@
+{% extends "base.html" %}
+
+{% block title %}{% if selected_study %}{{ selected_study.accession }} {{ selected_study.species }} - {% endif %}Expression Atlas - AmaranthusDB{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+    /* Expression Atlas look: Inter text, Source Serif 4 titles, neutral greys, one green accent. */
+    .ea { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; color: #2b2b30; font-size: 14px; }
+    .ea .serif { font-family: 'Source Serif 4', Georgia, Cambria, serif; letter-spacing: -0.01em; }
+    .ea .eyebrow { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .18em; color: #7d7d86; }
+    .ea .card { background: #fff; border: 1px solid #e7e7ea; border-radius: 12px; box-shadow: 0 1px 2px rgba(25,25,28,.05); }
+    .ea .badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 9999px; background: #f6f6f7; color: #42424a; padding: 2px 10px; font-size: 12.5px; font-weight: 500; }
+    .ea .badge-accent { background: #f0f9f4; color: #125a39; }
+    .ea .btn-primary { display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; background: #166f45; color: #fff; padding: 7px 14px; font-size: 14px; font-weight: 500; box-shadow: 0 1px 2px rgba(25,25,28,.08); transition: background .15s; }
+    .ea .btn-primary:hover { background: #125a39; }
+    .ea .btn { display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; border: 1px solid #d1d1d6; background: #fff; color: #2b2b30; padding: 6px 12px; font-size: 13px; font-weight: 500; box-shadow: 0 1px 2px rgba(25,25,28,.05); }
+    .ea .btn:hover { background: #f6f6f7; }
+    .ea .input { width: 100%; border-radius: 6px; border: 1px solid #d1d1d6; background: #fff; padding: 7px 11px; font-size: 14px; box-shadow: 0 1px 2px rgba(25,25,28,.04); }
+    .ea .input:focus { outline: none; border-color: #3baa72; box-shadow: 0 0 0 3px rgba(59,170,114,.15); }
+    .ea .label { display: block; font-size: 12.5px; font-weight: 600; color: #42424a; margin-bottom: 6px; }
+    .ea a.link { color: #166f45; } .ea a.link:hover { text-decoration: underline; }
+    .ea .tabs a { border-bottom: 2px solid transparent; color: #57575f; padding: 11px 2px; font-size: 14px; font-weight: 500; }
+    .ea .tabs a:hover { color: #19191c; }
+    .ea .tabs a.active { border-bottom-color: #166f45; color: #125a39; font-weight: 600; }
+    .ea .dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 24px; font-size: 14px; }
+    .ea .dl dt { color: #7d7d86; } .ea .dl dd { color: #2b2b30; margin: 0; }
+    .ea table.data { width: 100%; font-size: 14px; }
+    .ea table.data thead th { background: #f6f6f7; color: #42424a; font-weight: 600; text-align: left; padding: 9px 14px; white-space: nowrap; }
+    .ea table.data tbody td { padding: 7px 14px; border-top: 1px solid #f0f0f2; vertical-align: top; }
+    .ea table.data tbody tr:hover td { background: #fafafa; }
+
+    /* Heatmap */
+    .hm-wrap { overflow: auto; max-height: 78vh; }
+    .hm { border-collapse: separate; border-spacing: 0; font-size: 13px; }
+    .hm th, .hm td { padding: 0; }
+    .hm thead th { position: sticky; top: 0; background: #fff; z-index: 2; vertical-align: bottom; }
+    .hm .sticky-col { position: sticky; left: 0; background: #fff; z-index: 1; }
+    .hm thead .sticky-col { z-index: 3; }
+    .hm .col-label { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 240px; padding: 6px 0; color: #42424a; font-weight: 500; }
+    .hm .col-n { font-weight: 400; color: #a8a8b0; }
+    .hm td.cell { border: 1px solid #fff; text-align: center; font-variant-numeric: tabular-nums; cursor: pointer; }
+    .hm.conditions td.cell { width: 46px; min-width: 46px; height: 26px; }
+    .hm.samples td.cell { width: 17px; min-width: 17px; height: 24px; }
+    .hm .gene-col { min-width: 210px; max-width: 320px; padding: 0 14px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #2b2b30; cursor: pointer; }
+    .hm tbody tr:hover .gene-col { color: #125a39; }
+    .hm tbody tr.selected td.sticky-col { background: #f0f9f4; }
+    .hm .cell-value { font-size: 11px; visibility: hidden; }
+    .hm.show-values .cell-value { visibility: visible; }
+    .ea-tip { position: fixed; display: none; pointer-events: none; z-index: 50; max-width: 340px; padding: 8px 11px; border: 1px solid #e7e7ea; border-radius: 8px; background: #fff; color: #2b2b30; font-family: 'Inter', sans-serif; font-size: 12px; line-height: 1.5; box-shadow: 0 6px 18px rgba(25,25,28,.12); }
+    .ea-tip .muted { color: #7d7d86; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ea max-w-screen-2xl mx-auto px-4 py-6">
+    <nav class="text-xs text-zinc-500 mb-5"><a href="/" class="hover:text-zinc-900">Home</a> <span class="mx-1 text-zinc-300">/</span> <a href="{% url 'genome:expression_viewer' %}" class="hover:text-zinc-900">Expression Atlas</a>{% if selected_study %} <span class="mx-1 text-zinc-300">/</span> <span class="text-zinc-700">{{ selected_study.accession }}</span>{% endif %}</nav>
+
+{% if not selected_study %}
+    {# ============================== Landing ============================== #}
+    <section class="card overflow-hidden">
+        <div class="page-title-bar px-6 py-3"><h1 class="text-white font-bold text-sm" style="font-family:inherit"><svg class="adb-ico text-rose-500 mr-1.5" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-expression"></use></svg>Amaranthus Expression Atlas</h1></div>
+        <div class="px-6 py-5 flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+            <div>
+                <p class="text-zinc-600 mt-1">Gene expression data from published <i>Amaranthus</i> RNA-seq studies.</p>
+            </div>
+            <div class="flex gap-8">
+                <div><div class="serif text-xl font-bold text-zinc-900">{{ studies|length }}</div><div class="eyebrow mt-0.5">Datasets</div></div>
+                <div><div class="serif text-xl font-bold text-zinc-900">{{ total_samples }}</div><div class="eyebrow mt-0.5">Samples</div></div>
+                <div><div class="serif text-xl font-bold text-zinc-900">{{ species_count }}</div><div class="eyebrow mt-0.5">Species</div></div>
+            </div>
+        </div>
+        <div class="mx-6 mb-5 pt-4 border-t border-zinc-100 flex flex-wrap items-center gap-2" id="speciesFilter">
+            <span class="text-xs text-zinc-500 mr-1">Species</span>
+            <button type="button" data-species="" class="badge" style="background:#166f45;color:#fff;">All</button>
+            {% regroup cards|dictsort:"study.species" by study.species as by_species %}
+            {% for sp in by_species %}<button type="button" data-species="{{ sp.grouper }}" class="badge hover:bg-zinc-200"><i>{{ sp.grouper }}</i> <span class="text-zinc-400">{{ sp.list|length }}</span></button>{% endfor %}
+        </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-6" id="studyCards">
+        {% for card in cards %}{% with s=card.study %}
+        <article class="card flex flex-col transition hover:shadow-md" data-species="{{ s.species }}">
+            <div class="px-6 pt-5 pb-4 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="badge badge-accent"><i>{{ s.species }}</i></span>
+                    <span class="badge">{{ s.accession }}</span>
+                    <span class="badge">{{ s.value_type }}</span>
+                </div>
+                <h2 class="serif text-base font-semibold text-zinc-900 mt-2.5 leading-snug">{{ s.title }}</h2>
+                {% if s.citation %}<p class="text-xs text-zinc-500 mt-1.5 line-clamp-2">{{ s.citation }}</p>{% else %}<p class="text-xs text-zinc-400 mt-1.5">No publication found yet</p>{% endif %}
+                <div class="mt-4 flex flex-wrap gap-1.5">
+                    {% for factor, vals in card.factor_values.items %}<span class="badge"><span class="font-semibold text-zinc-700">{{ factor }}</span>&nbsp;{{ vals|join:", " }}</span>{% endfor %}
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-zinc-100 flex items-center justify-between">
+                <div class="text-xs text-zinc-500"><strong class="text-zinc-800 font-semibold">{{ s.samples }}</strong> samples · <strong class="text-zinc-800 font-semibold">{{ card.n_conditions }}</strong> conditions · <strong class="text-zinc-800 font-semibold">{{ card.n_genes|floatformat:"0g" }}</strong> genes</div>
+                <a href="?dataset={{ card.key }}" class="btn-primary">Explore <i class="fa-solid fa-arrow-right text-xs"></i></a>
+            </div>
+        </article>
+        {% endwith %}{% endfor %}
+    </div>
+
+{% else %}
+    {# ============================== Study header ============================== #}
+    {% with s=selected_study %}
+    <section class="card">
+        <div class="px-7 pt-6 pb-5">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="badge badge-accent"><i>{{ s.species }}</i></span>
+                <span class="badge">RNA-seq</span>
+                <span class="badge">{{ s.value_type }}</span>
+            </div>
+            <h1 class="serif text-xl font-bold text-zinc-900 mt-2">{{ s.title }}</h1>
+            <dl class="dl mt-4">
+                <dt>Publication</dt>
+                <dd>{% if s.citation %}<a href="{{ s.citation_url }}" target="_blank" rel="noopener" class="link">{{ s.citation }}</a>{% else %}<span class="text-zinc-400">No publication found yet</span>{% endif %}</dd>
+                <dt>Data source</dt>
+                <dd><a href="{{ s.source_url }}" target="_blank" rel="noopener" class="link">NCBI GEO {{ s.accession }}</a>{% if s.bioproject %} · <a href="https://www.ncbi.nlm.nih.gov/bioproject/{{ s.bioproject }}" target="_blank" rel="noopener" class="link">BioProject {{ s.bioproject }}</a>{% endif %} · {{ s.samples }} samples · {{ design.groups|length }} conditions</dd>
+                <dt>Gene IDs</dt>
+                <dd>{{ s.id_source }} <span class="text-zinc-400">· {{ s.id_format }}</span></dd>
+                <dt>Experimental factors</dt>
+                <dd class="flex flex-wrap gap-1.5">{% for factor, vals in design.factor_values.items %}<span class="badge"><span class="font-semibold text-zinc-700">{{ factor }}</span>&nbsp;{{ vals|join:", " }}</span>{% empty %}<span class="text-zinc-400">-</span>{% endfor %}</dd>
+            </dl>
+        </div>
+        <nav class="tabs px-7 flex gap-7 border-t border-zinc-100">
+            <a class="{% if tab == 'results' %}active{% endif %}" href="?dataset={{ dataset_key }}&tab=results">Results</a>
+            <a class="{% if tab == 'design' %}active{% endif %}" href="?dataset={{ dataset_key }}&tab=design">Experiment design</a>
+            <a class="{% if tab == 'about' %}active{% endif %}" href="?dataset={{ dataset_key }}&tab=about">About this study</a>
+            <a class="{% if tab == 'downloads' %}active{% endif %}" href="?dataset={{ dataset_key }}&tab=downloads">Downloads</a>
+        </nav>
+    </section>
+
+    {% if tab == 'results' %}
+    {# ============================== Results ============================== #}
+    <section class="card mt-5">
+        <form method="get" class="px-7 py-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-end border-b border-zinc-100">
+            <input type="hidden" name="dataset" value="{{ dataset_key }}"><input type="hidden" name="tab" value="results">
+            <div class="md:col-span-4">
+                <label class="label">Find genes</label>
+                <div class="relative"><i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-xs"></i><input name="q" value="{{ query }}" class="input" style="padding-left:30px" placeholder="{% if n_linked %}Gene ID or a word from the description{% else %}Gene ID, e.g. {{ rows.0.id|default:'' }}{% endif %}"></div>
+            </div>
+            <div class="md:col-span-3"><label class="label">Order genes by</label>
+                <select name="sort" class="input"><option value="variable" {% if sort == 'variable' %}selected{% endif %}>Variation across conditions</option><option value="highest" {% if sort == 'highest' %}selected{% endif %}>Highest expression</option><option value="id" {% if sort == 'id' %}selected{% endif %}>Study ID</option></select></div>
+            <div class="md:col-span-2"><label class="label">Columns</label>
+                <select name="view" class="input"><option value="conditions" {% if view == 'conditions' %}selected{% endif %}>Conditions (mean)</option><option value="samples" {% if view == 'samples' %}selected{% endif %}>Individual samples</option></select></div>
+            <div class="md:col-span-2"><label class="label">Colour scale</label>
+                <select name="colour" class="input"><option value="relative" {% if colour == 'relative' %}selected{% endif %}>Within each gene</option><option value="absolute" {% if colour == 'absolute' %}selected{% endif %}>Across all genes</option></select></div>
+            <div class="md:col-span-1"><button class="btn-primary w-full justify-center">Apply</button></div>
+        </form>
+
+        <div class="px-7 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3 text-xs border-b border-zinc-100">
+            <div class="text-zinc-600">
+                {% if total %}Genes <strong class="text-zinc-900 font-semibold">{{ first|floatformat:"0g" }}–{{ last|floatformat:"0g" }}</strong> of <strong class="text-zinc-900 font-semibold">{{ total|floatformat:"0g" }}</strong>{% if query %} matching your search{% else %}{% if sort == 'variable' %} · most variable first{% elif sort == 'highest' %} · highest expressed first{% endif %}{% endif %}{% else %}No genes match your search.{% endif %}
+                {% if not_found %}<span class="text-amber-700 ml-2"><i class="fa-solid fa-triangle-exclamation"></i> Not found: {{ not_found|join:", " }}</span>{% endif %}
+                {% if query %}<a href="?dataset={{ dataset_key }}&tab=results" class="link ml-2">Clear search</a>{% endif %}
+            </div>
+            <div class="flex items-center gap-5">
+                <label class="flex items-center gap-1.5 text-zinc-600 cursor-pointer"><input type="checkbox" id="toggleValues" class="accent-green-700"> Show values</label>
+                <div class="flex items-center gap-2 text-zinc-500"><span>{% if colour == 'relative' %}Low{% else %}{{ legend_lo }}{% endif %}</span><div class="h-2.5 w-36 rounded-full" style="background:linear-gradient(90deg,{{ gradient }});box-shadow:inset 0 0 0 1px #e7e7ea;"></div><span>{% if colour == 'relative' %}High{% else %}{{ legend_hi }}{% endif %}</span></div>
+            </div>
+        </div>
+
+        {% if rows %}
+        <div class="hm-wrap px-7 py-4">
+            <table class="hm {{ view }}" id="heatmap" data-mapped="{{ mapped_to }}">
+                <thead><tr>
+                    <th class="sticky-col text-left align-bottom"><div class="pb-2 pr-4 text-[11px] font-semibold text-zinc-600" style="min-width:210px;">Gene ID</div></th>
+                    {% for col in col_labels %}<th title="{{ col.full }}{% if col.n %} ({{ col.n }} replicate{{ col.n|pluralize }}){% endif %}{% if col.group %} - {{ col.group }}{% endif %}"><div class="col-label">{{ col.label }}{% if col.n %} <span class="col-n">n={{ col.n }}</span>{% endif %}</div></th>{% endfor %}
+                </tr></thead>
+                <tbody>
+                {% for row in rows %}
+                    <tr data-row="{{ row.index }}">
+                        <td class="sticky-col"><div class="gene-col">{{ row.id }}</div></td>
+                        {% for c in row.cells %}<td class="cell" style="background:{{ c.bg }};color:{{ c.fg }}" data-v="{{ c.value }}" data-l="{{ c.label }}"><span class="cell-value">{{ c.value }}</span></td>{% endfor %}
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if pages > 1 %}
+        <div class="px-7 py-3.5 border-t border-zinc-100 flex items-center justify-between text-xs">
+            <div class="text-zinc-500">Page {{ page }} of {{ pages|floatformat:"0g" }}</div>
+            <div class="flex gap-2">
+                {% if page > 1 %}<a class="btn" href="?{{ base_query }}&page=1">First</a><a class="btn" href="?{{ base_query }}&page={{ page|add:'-1' }}"><i class="fa-solid fa-chevron-left text-[10px]"></i> Previous</a>{% endif %}
+                {% if page < pages %}<a class="btn" href="?{{ base_query }}&page={{ page|add:'1' }}">Next <i class="fa-solid fa-chevron-right text-[10px]"></i></a>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+    </section>
+
+    <section class="card mt-5 hidden" id="profilePanel">
+        <div class="px-7 py-4 border-b border-zinc-100 flex items-start justify-between gap-4">
+            <div>
+                <div class="eyebrow">Expression profile</div>
+                <h2 class="text-sm font-semibold text-zinc-900 mt-0.5 font-mono" id="profileTitle"></h2>
+                <div class="text-xs text-zinc-600 mt-1" id="profileGene"></div>
+            </div>
+            <button type="button" id="profileClose" class="text-zinc-400 hover:text-zinc-800 text-lg" title="Close"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="px-7 py-5 overflow-x-auto"><svg id="profileChart" height="300" role="img" aria-label="Expression profile across conditions" style="font-family:Inter,sans-serif"></svg></div>
+        <p class="px-7 pb-5 text-[11px] text-zinc-500">Each dot is one sample; the bar is the mean of the condition's replicates. Values are {{ s.value_type|lower }}, as submitted.</p>
+    </section>
+
+    <p class="mt-5 px-1 text-[11px] text-zinc-500 leading-relaxed">
+        Values are the study's {{ s.value_type|lower }}, exactly as submitted to GEO; AmaranthusDB does not re-analyse the reads.
+        {% if view == 'conditions' %}A condition's value is the mean of its replicate samples. {% endif %}
+        {% if colour == 'relative' %}Colours are scaled within each gene (light = lowest, dark = highest){% if s.value_scale != 'log' %} on a log scale, log10(value + 1){% endif %}, so patterns can be compared between genes but colour intensity cannot.{% else %}Colours use one {% if s.value_scale != 'log' %}log-scaled {% endif %}range across all genes in the study.{% endif %}
+        {% if s.value_type == 'Raw counts' or s.value_type == 'STAR raw counts' %}Raw counts are not normalised for library size.{% endif %}
+        Hover over or click a gene for details.
+    </p>
+    <div id="eaTip" class="ea-tip"></div>
+    {{ profiles|json_script:"profileData" }}
+
+    {% elif tab == 'design' %}
+    {# ============================== Experiment design ============================== #}
+    <section class="card mt-5 overflow-hidden">
+        <div class="px-7 py-5"><h2 class="serif text-base font-semibold text-zinc-900">Experiment design</h2></div>
+        {% if design.unmatched %}<div class="px-7 py-2 text-xs bg-amber-50 text-amber-800 border-y border-amber-200">Columns without a matching GEO sample: {{ design.unmatched|join:", " }}</div>{% endif %}
+        <div class="overflow-x-auto border-t border-zinc-100"><table class="data">
+            <thead><tr><th style="padding-left:28px">Condition</th><th>Name in expression file</th><th>GEO accession</th><th>GEO sample name</th><th>Characteristics</th></tr></thead>
+            <tbody>
+            {% for g in design_groups %}{% for r in g.replicates %}
+                <tr>
+                    {% if forloop.first %}<td rowspan="{{ g.replicates|length }}" style="padding-left:28px;border-top:1px solid #e7e7ea;background:#fff;"><div class="font-semibold text-zinc-900">{{ g.label }}</div>{% if g.full != g.label %}<div class="text-[11px] text-zinc-500 mt-0.5">{{ g.full }}</div>{% endif %}<div class="text-[11px] text-zinc-400 mt-0.5">{{ g.replicates|length }} sample{{ g.replicates|length|pluralize }}</div></td>{% endif %}
+                    <td class="font-mono text-[11px] text-zinc-700 whitespace-nowrap" {% if forloop.first %}style="border-top:1px solid #e7e7ea"{% endif %}>{{ r.column }}</td>
+                    <td class="whitespace-nowrap" {% if forloop.first %}style="border-top:1px solid #e7e7ea"{% endif %}>{% if r.gsm %}<a class="link" href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc={{ r.gsm }}" target="_blank" rel="noopener">{{ r.gsm }}</a>{% else %}-{% endif %}</td>
+                    <td class="text-zinc-700" {% if forloop.first %}style="border-top:1px solid #e7e7ea"{% endif %}>{{ r.title|default:"-" }}</td>
+                    <td class="text-zinc-500 text-[11px]" {% if forloop.first %}style="border-top:1px solid #e7e7ea"{% endif %}>{% for k, v in r.characteristics.items %}{{ k }}: {{ v }}{% if not forloop.last %}; {% endif %}{% endfor %}</td>
+                </tr>
+            {% endfor %}{% endfor %}
+            </tbody>
+        </table></div>
+    </section>
+    <p class="mt-4 px-1 text-[11px] text-zinc-500 leading-relaxed">
+        Samples are grouped into conditions by their GEO characteristics{% if design.factors %} ({{ design.factors|join:", " }}){% endif %}.
+        <em>Name in expression file</em> is the sample's column heading in the authors' expression table; <em>GEO sample name</em> is the name the authors gave the same sample in its GEO record.
+    </p>
+
+    {% elif tab == 'about' %}
+    {# ============================== About ============================== #}
+    <section class="mt-5 grid grid-cols-1 lg:grid-cols-4 gap-5">
+        <div class="card lg:col-span-3 px-7 py-6 space-y-5 leading-relaxed text-zinc-700">
+            <div><h2 class="serif text-base font-semibold text-zinc-900 mb-2">Summary</h2><p>{{ series_summary|default:"-" }}</p></div>
+            {% if series_design %}<div><h2 class="serif text-base font-semibold text-zinc-900 mb-2">Overall design</h2><p>{{ series_design }}</p></div>{% endif %}
+            {% if processing %}<div><h2 class="serif text-base font-semibold text-zinc-900 mb-2">Data processing</h2><p class="text-xs text-zinc-500 mb-2">As submitted to GEO by the authors.</p><ul class="list-disc pl-5 space-y-1.5 text-[14px]">{% for line in processing %}<li>{{ line }}</li>{% endfor %}</ul></div>{% endif %}
+        </div>
+        <aside class="space-y-5">
+            <div class="card px-6 py-5"><div class="eyebrow">Gene IDs</div><p class="mt-2 text-zinc-700">{{ s.id_source }}</p><p class="mt-1 text-xs text-zinc-500">{{ s.id_format }}</p>{% if s.id_mapping %}<p class="mt-2 text-xs text-zinc-500">{{ s.mapping_note }}</p>{% endif %}</div>
+            <div class="card px-6 py-5"><div class="eyebrow">Values shown</div><p class="mt-2 text-zinc-700">{{ s.value_type }} from the submitted table, unchanged. Condition values are replicate means, calculated for display only.</p></div>
+            <div class="card px-6 py-5"><div class="eyebrow">Cite</div><p class="mt-2 text-zinc-700">{% if s.citation %}<a class="link" href="{{ s.citation_url }}" target="_blank" rel="noopener">{{ s.citation }}</a>{% else %}No publication found yet; cite NCBI GEO {{ s.accession }}.{% endif %}</p></div>
+        </aside>
+    </section>
+
+    {% else %}
+    {# ============================== Downloads ============================== #}
+    <section class="card mt-5">
+        <div class="px-7 py-5 border-b border-zinc-100"><h2 class="serif text-base font-semibold text-zinc-900">Downloads</h2><p class="text-xs text-zinc-500 mt-1">The original files as submitted to NCBI GEO.</p></div>
+        <div class="p-7 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <a href="{% url 'genome:expression_download' dataset_key 'matrix' %}" class="card px-5 py-4 flex items-center justify-between hover:shadow-md transition"><span><span class="font-semibold text-zinc-900"><i class="fa-solid fa-table text-brand-600 mr-2"></i>Expression table</span><span class="block text-xs text-zinc-500 mt-1">{{ s.value_type }} · {{ n_genes|floatformat:"0g" }} genes × {{ s.samples }} samples</span></span><i class="fa-solid fa-download text-zinc-400"></i></a>
+            <a href="{% url 'genome:expression_download' dataset_key 'metadata' %}" class="card px-5 py-4 flex items-center justify-between hover:shadow-md transition"><span><span class="font-semibold text-zinc-900"><i class="fa-solid fa-file-lines text-brand-600 mr-2"></i>Study metadata</span><span class="block text-xs text-zinc-500 mt-1">GEO SOFT record (samples, protocols)</span></span><i class="fa-solid fa-download text-zinc-400"></i></a>
+        </div>
+    </section>
+    {% endif %}
+    {% endwith %}
+{% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    // Landing: species filter
+    const filter = document.getElementById('speciesFilter');
+    if (filter) {
+        filter.addEventListener('click', e => {
+            const btn = e.target.closest('button[data-species]');
+            if (!btn) return;
+            filter.querySelectorAll('button').forEach(b => { b.style.background = ''; b.style.color = ''; });
+            btn.style.background = '#166f45'; btn.style.color = '#fff';
+            document.querySelectorAll('#studyCards article').forEach(a => { a.style.display = (!btn.dataset.species || a.dataset.species === btn.dataset.species) ? '' : 'none'; });
+        });
+    }
+
+    const table = document.getElementById('heatmap');
+    if (!table) return;
+    const profiles = JSON.parse(document.getElementById('profileData').textContent);
+    const geneUrl = id => '{% url "genome:gene_detail" "__ID__" %}'.replace('__ID__', encodeURIComponent(id));
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+    const tip = document.getElementById('eaTip');
+    const toggle = document.getElementById('toggleValues');
+    toggle.addEventListener('change', () => table.classList.toggle('show-values', toggle.checked));
+
+    // Hover: study ID, then the gene it maps to in the database assembly (if mapped), then the cell value.
+    const mappedTo = table.dataset.mapped;
+    // 1:1 = the study gene and the database gene are each other's best match; partial = the study gene covers only part of it.
+    function mapLabel(p) {
+        const pid = p.identity != null ? ', ' + p.identity + '% identity' : '';
+        return p.tier === 'partial' ? 'Partial match in ' + esc(mappedTo) + ' (part of this gene' + pid + '):'
+             : p.tier === 'one_to_one' ? 'Mapped to ' + esc(mappedTo) + ' (1:1' + pid + '):'
+             : '';
+    }
+    table.addEventListener('mousemove', e => {
+        const tr = e.target.closest('tbody tr');
+        if (!tr) { tip.style.display = 'none'; return; }
+        const p = profiles[tr.dataset.row];
+        let html = '<strong>' + esc(p.id) + '</strong>';
+        if (p.gene) html += p.tier ? '<br><span class="muted">' + mapLabel(p) + '</span> ' + esc(p.gene) + (p.description ? '<br><span class="muted">' + esc(p.description) + '</span>' : '')
+                                   : (p.description ? '<br><span class="muted">' + esc(p.description) + '</span>' : '');
+        const td = e.target.closest('td.cell');
+        if (td) html += '<br>' + esc(td.dataset.l) + ': <strong>' + esc(td.dataset.v) + '</strong>';
+        tip.innerHTML = html;
+        tip.style.display = 'block'; tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
+    });
+    table.addEventListener('mouseleave', () => tip.style.display = 'none');
+
+    // Click: profile (dot plot) plus a link to the mapped gene's page.
+    const panel = document.getElementById('profilePanel');
+    const svg = document.getElementById('profileChart');
+    const NS = 'http://www.w3.org/2000/svg';
+    function el(tag, attrs, text) { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text !== undefined) n.textContent = text; return n; }
+    function nice(max) { if (max <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(max))); const m = max / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
+
+    function drawProfile(p) {
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+        const groups = p.groups, all = groups.flatMap(g => g.values);
+        const minV = Math.min(0, ...all), maxV = nice(Math.max(...all));
+        const fmt = v => Math.abs(v) >= 1000 ? v.toLocaleString(undefined, {maximumFractionDigits: 0}) : String(+v.toFixed(2));
+        const tickChars = Math.max(...[0, 1, 2, 3, 4].map(t => fmt(minV + (maxV - minV) * t / 4).length));
+        const left = 34 + tickChars * 7, top = 12, bottom = 110, step = Math.max(58, Math.min(110, 900 / groups.length));
+        const width = left + step * groups.length + 20, height = 300, plotH = height - top - bottom;
+        svg.setAttribute('width', width);
+        const y = v => top + plotH - (v - minV) / ((maxV - minV) || 1) * plotH;
+        for (let t = 0; t <= 4; t++) {
+            const v = minV + (maxV - minV) * t / 4, yy = y(v);
+            svg.appendChild(el('line', {x1: left, x2: width - 10, y1: yy, y2: yy, stroke: '#f0f0f2'}));
+            svg.appendChild(el('text', {x: left - 8, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#7d7d86'}, fmt(v)));
+        }
+        svg.appendChild(el('text', {x: 12, y: top + plotH / 2, transform: `rotate(-90 12 ${top + plotH / 2})`, 'text-anchor': 'middle', 'font-size': 11, fill: '#57575f'}, '{{ selected_study.value_type|escapejs }}'));
+        groups.forEach((g, i) => {
+            const cx = left + step * (i + .5), mean = g.values.reduce((a, b) => a + b, 0) / g.values.length;
+            svg.appendChild(el('line', {x1: cx - step * .3, x2: cx + step * .3, y1: y(mean), y2: y(mean), stroke: '#125a39', 'stroke-width': 3, 'stroke-linecap': 'round'}));
+            g.values.forEach((v, j) => {
+                const jitter = g.values.length > 1 ? (j / (g.values.length - 1) - .5) * step * .4 : 0;
+                const c = el('circle', {cx: cx + jitter, cy: y(v), r: 4, fill: '#3baa72', 'fill-opacity': .75, stroke: '#fff', 'stroke-width': 1});
+                c.appendChild(el('title', {}, g.samples[j] + ': ' + v));
+                svg.appendChild(c);
+            });
+            const label = el('text', {x: cx, y: top + plotH + 14, 'font-size': 11, fill: '#42424a', 'text-anchor': 'end', transform: `rotate(-35 ${cx} ${top + plotH + 14})`}, g.label.length > 34 ? g.label.slice(0, 33) + '…' : g.label);
+            label.appendChild(el('title', {}, g.label + ' (mean ' + (+mean.toFixed(2)) + ', n=' + g.values.length + ')'));
+            svg.appendChild(label);
+        });
+        svg.appendChild(el('line', {x1: left, x2: left, y1: top, y2: top + plotH, stroke: '#d1d1d6'}));
+    }
+
+    table.addEventListener('click', e => {
+        const tr = e.target.closest('tbody tr');
+        if (!tr) return;
+        const p = profiles[tr.dataset.row];
+        if (!p) return;
+        table.querySelectorAll('tr.selected').forEach(r => r.classList.remove('selected'));
+        tr.classList.add('selected');
+        document.getElementById('profileTitle').textContent = p.id;
+        const g = document.getElementById('profileGene');
+        g.innerHTML = p.gene
+            ? (p.tier ? mapLabel(p) + ' <a class="link font-semibold" href="' + geneUrl(p.gene) + '">' + esc(p.gene) + '</a>' + (p.description ? ' · ' + esc(p.description) : '')
+                      : (p.description ? esc(p.description) : '')) +
+              ' <a class="btn ml-2" style="padding:3px 10px;font-size:12px" href="' + geneUrl(p.gene) + '">Gene page <i class="fa-solid fa-arrow-right text-[10px]"></i></a>'
+            : '';
+        drawProfile(p);
+        panel.classList.remove('hidden');
+        panel.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+    });
+    const bodyRows = table.querySelectorAll('tbody tr');
+    if (bodyRows.length === 1) bodyRows[0].dispatchEvent(new MouseEvent('click', {bubbles: true}));
+    document.getElementById('profileClose').addEventListener('click', () => { panel.classList.add('hidden'); table.querySelectorAll('tr.selected').forEach(r => r.classList.remove('selected')); });
+})();
+</script>
+{% endblock %}

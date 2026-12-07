@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block Part1 %}
+
+{% load static %}
+<section class="container mx-auto my-8 p-6 bg-white shadow-lg rounded-lg">
+    <div class="flex justify-between items-start">
+        <div class="flex flex-col">
+            <h1 class="italic text-3xl font-bold text-kabuli-800">Amaranthus hypochondriacus</h1>
+            <p class="mt-2 text-gray-600">
+                Amaranthus hypochondriacus is a grain amaranth species widely cultivated for its nutritious seeds and high protein content.
+                This entry summarizes representative genome assemblies, marker panels, and multiomics datasets linked to the species.
+            </p>
+        </div>
+    </div>
+
+    <!-- Pangenome Features Section -->
+    <div class="mt-8">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-4">Pangenome Features</h2>
+        <input type="text" placeholder="Search" class="mb-4 p-2 border rounded-lg w-full">
+        <table class="min-w-full bg-white border border-gray-200">
+            <thead>
+                <tr class="bg-gray-50">
+                    <th class="py-2 px-4 text-left">Gene Family</th>
+                    <th class="py-2 px-4 text-left">Category</th>
+                    <th class="py-2 px-4 text-left">Presence</th>
+                    <th class="py-2 px-4 text-left">Variation</th>
+                    <th class="py-2 px-4 text-left">Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="py-2 px-4"><a href="#" class="text-kabuli-600 hover:underline">AH-PAN-0001</a></td>
+                    <td class="py-2 px-4">Core</td>
+                    <td class="py-2 px-4">95% accessions</td>
+                    <td class="py-2 px-4">SNP-rich</td>
+                    <td class="py-2 px-4">Seed storage protein cluster</td>
+                </tr>
+                <tr>
+                    <td class="py-2 px-4"><a href="#" class="text-kabuli-600 hover:underline">AH-PAN-0234</a></td>
+                    <td class="py-2 px-4">Accessory</td>
+                    <td class="py-2 px-4">42% accessions</td>
+                    <td class="py-2 px-4">SV hotspot</td>
+                    <td class="py-2 px-4">Stress response candidate</td>
+                </tr>
+                <tr>
+                    <td class="py-2 px-4"><a href="#" class="text-kabuli-600 hover:underline">AH-PAN-1140</a></td>
+                    <td class="py-2 px-4">Accessory</td>
+                    <td class="py-2 px-4">30% accessions</td>
+                    <td class="py-2 px-4">PAV</td>
+                    <td class="py-2 px-4">Pigment biosynthesis locus</td>
+                </tr>
+                <tr>
+                    <td class="py-2 px-4"><a href="#" class="text-kabuli-600 hover:underline">AH-PAN-2088</a></td>
+                    <td class="py-2 px-4">Unique</td>
+                    <td class="py-2 px-4">3 accessions</td>
+                    <td class="py-2 px-4">Indel-rich</td>
+                    <td class="py-2 px-4">Candidate disease resistance gene</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Genome Information Section -->
+    <div class="mt-8">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-4">Genome Information</h2>
+        {% comment %} <p class="text-sm text-gray-600 mb-4">(2 genome available)</p> {% endcomment %}
+        <table class="min-w-full bg-white border border-gray-200">
+            <thead>
+                <tr class="bg-gray-50">
+                    <th class="py-2 px-4 text-left">Species</th>
+                    <th class="py-2 px-4 text-left">Genome</th>
+                    <th class="py-2 px-4 text-left">Annotation</th>
+                    <th class="py-2 px-4 text-left">NCBI Accession</th>
+                    <th class="py-2 px-4 text-left">Genome Level</th>
+                    <th class="py-2 px-4 text-left">Submitter</th>
+                    <th class="py-2 px-4 text-left">Date</th>
+                    <th class="py-2 px-4 text-left">Strategy</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="py-2 px-4 italic">Amaranthus hypochondriacus</td>
+                    <td class="py-2 px-4"><a href="#" class="text-kabuli-600 hover:underline">[FTP]</a></td>
+                    <td class="py-2 px-4"><a href="#" class="text-kabuli-600 hover:underline">[FTP]</a></td>
+                    <td class="py-2 px-4"><a href="#" class="text-kabuli-600 hover:underline">GCA_009835225.1</a></td>
+                    <td class="py-2 px-4">Scaffold</td>
+                    <td class="py-2 px-4">Example Institute</td>
+                    <td class="py-2 px-4">2024/6/12</td>
+                    <td class="py-2 px-4">Illumina NovaSeq</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Multiomics Information Section -->
+    <div class="mt-8">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-4">Multiomics Information</h2>
+        <table class="min-w-full bg-white border border-gray-200">
+            <thead>
+                <tr class="bg-gray-50">
+                    <th class="py-2 px-4 text-left">ID</th>
+                    <th class="py-2 px-4 text-left">Species</th>
+                    <th class="py-2 px-4 text-left">NCBI Accession</th>
+                    <th class="py-2 px-4 text-left">Assay Type</th>
+                    <th class="py-2 px-4 text-left">Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="py-2 px-4">1</td>
+                    <td class="py-2 px-4 italic">Amaranthus hypochondriacus</td>
+                    <td class="py-2 px-4"><a href="#" class="text-kabuli-600 hover:underline">SRR000001</a></td>
+                    <td class="py-2 px-4">RNA-seq</td>
+                    <td class="py-2 px-4">Leaf tissue time-series</td>
+                </tr>
+                <tr>
+                    <td class="py-2 px-4">2</td>
+                    <td class="py-2 px-4 italic">Amaranthus hypochondriacus</td>
+                    <td class="py-2 px-4"><a href="#" class="text-kabuli-600 hover:underline">SRR000002</a></td>
+                    <td class="py-2 px-4">ATAC-seq</td>
+                    <td class="py-2 px-4">Open chromatin map</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+
+{% endblock %}

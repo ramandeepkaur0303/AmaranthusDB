@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Login - AmaranthusDB{% endblock %}
+
+{% block content %}
+<div class="min-h-[60vh] flex items-center justify-center py-12 px-4">
+    <div class="w-full max-w-sm">
+        <div class="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
+            <div class="bg-slate-800 text-white px-6 py-4 text-center">
+                <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-brand-600 mb-2">
+                    <i class="fa-solid fa-seedling text-lg"></i>
+                </span>
+                <h1 class="text-base font-bold">Sign in to AmaranthusDB</h1>
+                <p class="text-xs text-gray-400 mt-1">Access saved searches, bookmarks, and data exports</p>
+            </div>
+            <div class="p-6">
+                {% if form.errors %}
+                <div class="mb-4 bg-red-50 border border-red-200 text-red-700 text-xs rounded px-3 py-2">
+                    Invalid username or password. Please try again.
+                </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'login' %}">
+                    {% csrf_token %}
+                    <div class="mb-4">
+                        <label for="id_username" class="block text-xs font-semibold text-gray-600 mb-1">Username</label>
+                        <input type="text" name="username" id="id_username" autofocus
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400">
+                    </div>
+                    <div class="mb-5">
+                        <label for="id_password" class="block text-xs font-semibold text-gray-600 mb-1">Password</label>
+                        <input type="password" name="password" id="id_password"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400">
+                    </div>
+                    <input type="hidden" name="next" value="{{ next }}">
+                    <button type="submit" class="w-full py-2.5 bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold rounded-md transition">
+                        Sign In
+                    </button>
+                </form>
+
+                <p class="text-center text-xs text-gray-500 mt-4">
+                    Don't have an account? <a href="{% url 'signup' %}" class="text-brand-600 hover:underline font-medium">Sign up</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

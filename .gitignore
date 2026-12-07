@@ -1,0 +1,137 @@
+# AmaranthusDB repository: code only.
+# Everything at the top level is ignored, and code paths are allowed one by one.
+# Genome, annotation, expression and QTL data, databases, credentials and
+# backups must never be committed.
+
+/*
+
+# Top-level files
+!/.gitignore
+!/README.md
+!/LICENSE
+!/manage.py
+!/requirements.txt
+!/.env.example
+!/input.css
+!/test_pages_quick.py
+
+# Django project and apps
+!/AmaranthDB/
+!/genome/
+!/gene/
+!/host/
+!/symbiont/
+!/metagenome/
+!/amplicon/
+!/article/
+!/feedback/
+!/templates/
+
+# GitHub Pages site
+!/docs/
+
+# Front-end build tooling (Tailwind)
+!/jstoolchain/
+
+# Shared static files: site styles, scripts, vendored libraries and logos
+!/common_static/
+/common_static/core_taxa/
+/common_static/metagenome/
+/common_static/sample_map.html
+/common_static/sampling_locations_map.html
+/common_static/img/*/
+/common_static/css/sampling_locations_map.html
+/common_static/js/network-data.js
+/static/js/network-data.js
+
+# App static files: allow code folders only
+!/static/
+/static/*
+!/static/js/
+!/static/blast-it/
+!/static/dotplot-app/
+!/static/riparian-app/
+/static/dotplot-app/assets/files/
+/static/riparian-app/assets/files/
+
+# Dotplot and synteny viewer sources (no data or build output)
+!/dotplot-app/
+!/riparian-app/
+/dotplot-app/*.json
+/riparian-app/*.json
+/dotplot-app/src/individualSpeciesMapping.json
+/riparian-app/src/individualSpeciesMapping.json
+
+# BLAST web app: code only
+!/blast-it/
+/blast-it/*
+!/blast-it/app.py
+!/blast-it/gunicorn_config.py
+!/blast-it/blastit.ini
+!/blast-it/viroblast.ini
+!/blast-it/package.json
+!/blast-it/package-lock.json
+!/blast-it/requirements.txt
+!/blast-it/README.md
+!/blast-it/templates/
+!/blast-it/static/
+
+# Assembly download scripts
+!/scripts/
+/scripts/*
+!/scripts/download_ncbi_assembly_files.sh
+!/scripts/download_coge_assembly_files.sh
+
+# Comparative genomics pipeline scripts (no inputs or outputs)
+!/orthology/
+/orthology/*
+!/orthology/*.sh
+!/orthology/*.slurm
+
+# Curated QTL data bundled inside the genome app
+/genome/data/
+
+# Never commit these, wherever they are
+.env
+.env.*
+!/.env.example
+local_settings.py
+*.sqlite3
+*.sqlite3-journal
+*.dump
+*.sql
+*.bak
+*.log
+*.zip
+*.gz
+*.tar
+*.fa
+*.fasta
+*.fna
+*.faa
+*.fai
+*.gff
+*.gff3
+*.gtf
+*.bed
+*.vcf
+*.tbi
+*.csi
+*.bam
+*.bw
+*.bigwig
+*.tab
+*.tsv
+*.csv
+*.xlsx
+*.collinearity
+*.blocks
+node_modules/
+build/
+dist/
+__pycache__/
+*.py[cod]
+.DS_Store
+.vscode/
+.idea/
+*.swp

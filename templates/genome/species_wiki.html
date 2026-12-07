@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% load genome_extras %}
+
+{% block title %}{{ species.name }} Wiki - AmaranthusDB{% endblock %}
+
+{% block extra_head %}
+<style>
+    .wiki-content h2 { font-size: 1rem; font-weight: 700; color: #1f2937; margin-top: 1.5rem; margin-bottom: 0.5rem; padding-bottom: 0.25rem; border-bottom: 1px solid #e5e7eb; }
+    .wiki-content h3 { font-size: 0.875rem; font-weight: 600; color: #374151; margin-top: 1rem; margin-bottom: 0.35rem; }
+    .wiki-content p { font-size: 0.8125rem; color: #4b5563; line-height: 1.65; margin-bottom: 0.6rem; }
+    .wiki-content ul, .wiki-content ol { font-size: 0.8125rem; color: #4b5563; margin-left: 1.25rem; margin-bottom: 0.6rem; line-height: 1.65; }
+    .wiki-content li { margin-bottom: 0.2rem; }
+    .wiki-content ul { list-style-type: disc; }
+    .wiki-content ol { list-style-type: decimal; }
+    .wiki-content strong { color: #1f2937; }
+    .wiki-content em { color: #6b7280; }
+    .wiki-content code { background: #f3f4f6; padding: 0.1rem 0.35rem; border-radius: 3px; font-size: 0.75rem; }
+    .wiki-content a { color: #166f45; text-decoration: underline; }
+    .wiki-content a:hover { color: #125a39; }
+    .wiki-toc a { display: block; padding: 4px 0; font-size: 0.75rem; color: #6b7280; text-decoration: none; border-left: 2px solid transparent; padding-left: 10px; }
+    .wiki-toc a:hover { color: #166f45; border-left-color: #166f45; }
+    .wiki-toc a.active { color: #166f45; border-left-color: #166f45; font-weight: 600; }
+    .info-card { background: linear-gradient(135deg, #f0f9f4 0%, #fff 100%); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <!-- Breadcrumb -->
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-brand-600">Home</a> &raquo;
+        <a href="{% url 'genome:species_list' %}" class="hover:text-brand-600">Species</a> &raquo;
+        <a href="{% url 'genome:species_detail' species.pk %}" class="hover:text-brand-600"><em>{{ species.name }}</em></a> &raquo;
+        Wiki
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <!-- Main content -->
+        <div class="lg:col-span-3">
+            <!-- Header -->
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-5">
+                <div class="bg-slate-800 text-white px-5 py-4">
+                    <h1 class="text-lg font-bold"><em>{{ species.name }}</em>{% if species.common_name %} <span class="text-gray-300 font-normal text-sm ml-2">&mdash; {{ species.common_name }}</span>{% endif %}</h1>
+                    <p class="text-xs text-gray-400 mt-1"><i class="fa-solid fa-book-open mr-1"></i> Species Knowledge Page</p>
+                </div>
+
+                {% if species.description %}
+                <div class="px-5 py-3 border-b border-gray-100 bg-gray-50">
+                    <p class="text-xs text-gray-600 leading-relaxed">{{ species.description }}</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Quick Info Cards -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+                {% if species.family %}
+                <div class="info-card rounded-lg border border-gray-200 p-3">
+                    <div class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-1">Family</div>
+                    <div class="text-sm font-semibold text-gray-800">{{ species.family }}</div>
+                    <div class="text-xs text-gray-500">{{ species.order }}</div>
+                </div>
+                {% endif %}
+                {% if species.ploidy %}
+                <div class="info-card rounded-lg border border-gray-200 p-3">
+                    <div class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-1">Ploidy</div>
+                    <div class="text-sm font-semibold text-gray-800">{{ species.ploidy }}</div>
+                </div>
+                {% endif %}
+                {% if species.chromosome_number %}
+                <div class="info-card rounded-lg border border-gray-200 p-3">
+                    <div class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-1">Chromosomes</div>
+                    <div class="text-sm font-semibold text-gray-800">2n = {{ species.chromosome_number }}</div>
+                </div>
+                {% endif %}
+                {% if species.taxonomy_id %}
+                <div class="info-card rounded-lg border border-gray-200 p-3">
+                    <div class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-1">NCBI TaxID</div>
+                    <div class="text-sm font-semibold text-gray-800">
+                        <a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id={{ species.taxonomy_id }}" target="_blank" class="text-brand-600 hover:underline">{{ species.taxonomy_id }} <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i></a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if species.native_range %}
+            <div class="bg-white rounded-lg border border-gray-200 p-4 mb-5">
+                <h3 class="text-xs font-semibold text-gray-700 mb-1"><i class="fa-solid fa-earth-americas text-teal-500 mr-1"></i> Native Range</h3>
+                <p class="text-xs text-gray-600">{{ species.native_range }}</p>
+            </div>
+            {% endif %}
+
+            <!-- Economic Importance -->
+            {% if species.economic_importance %}
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-5">
+                <div class="bg-amber-50 border-b border-amber-100 px-4 py-2">
+                    <h2 class="text-xs font-semibold text-amber-800"><i class="fa-solid fa-wheat-awn text-amber-500 mr-1"></i> Economic Importance</h2>
+                </div>
+                <div class="p-4 text-xs text-gray-600 leading-relaxed">{{ species.economic_importance }}</div>
+            </div>
+            {% endif %}
+
+            <!-- Genome Highlights -->
+            {% if species.genome_highlights %}
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-5">
+                <div class="bg-sky-50 border-b border-sky-100 px-4 py-2">
+                    <h2 class="text-xs font-semibold text-sky-800"><i class="fa-solid fa-dna text-sky-500 mr-1"></i> Genome Highlights</h2>
+                </div>
+                <div class="p-4 text-xs text-gray-600 leading-relaxed">{{ species.genome_highlights }}</div>
+            </div>
+            {% endif %}
+
+            <!-- Wiki Content (Markdown rendered) -->
+            {% if species.wiki_content %}
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-5">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+                    <h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-book text-brand-500 mr-1"></i> Detailed Species Profile</h2>
+                </div>
+                <div class="wiki-content p-5">
+                    {{ species.wiki_content|markdown }}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Assemblies Table -->
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden mb-5">
+                <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+                    <h2 class="text-xs font-semibold text-gray-700"><i class="fa-solid fa-database text-violet-500 mr-1"></i> Available Genome Assemblies ({{ assemblies.count }})</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs">
+                        <thead>
+                            <tr class="bg-gray-50 border-b border-gray-200 text-left">
+                                <th class="px-4 py-2 font-semibold text-gray-600">Assembly</th>
+                                <th class="px-4 py-2 font-semibold text-gray-600">Accession</th>
+                                <th class="px-4 py-2 font-semibold text-gray-600">Level</th>
+                                <th class="px-4 py-2 font-semibold text-gray-600">Size</th>
+                                <th class="px-4 py-2 font-semibold text-gray-600">Genes</th>
+                                <th class="px-4 py-2 font-semibold text-gray-600">BUSCO</th>
+                                <th class="px-4 py-2 font-semibold text-gray-600"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for asm in assemblies %}
+                            <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                <td class="px-4 py-2 font-medium text-gray-800">
+                                    {{ asm.full_display_name }}
+                                    {% if asm.is_reference %}<span class="ml-1 text-[10px] bg-brand-100 text-brand-700 px-1.5 py-0.5 rounded">Ref</span>{% endif %}
+                                </td>
+                                <td class="px-4 py-2 text-gray-500">{{ asm.accession|default:"—" }}</td>
+                                <td class="px-4 py-2 text-gray-500">{{ asm.assembly_level|default:"—" }}</td>
+                                <td class="px-4 py-2 text-gray-500">{% if asm.genome_size_mb %}{{ asm.genome_size_mb }} Mb{% else %}—{% endif %}</td>
+                                <td class="px-4 py-2 text-gray-500">{% if asm.num_genes %}{{ asm.num_genes|floatformat:0 }}{% else %}—{% endif %}</td>
+                                <td class="px-4 py-2 text-gray-500">{% if asm.busco_complete %}{{ asm.busco_complete }}%{% else %}—{% endif %}</td>
+                                <td class="px-4 py-2"><a href="{% url 'genome:assembly_detail' asm.pk %}" class="text-brand-600 hover:underline">Details &raquo;</a></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="7" class="px-4 py-6 text-center text-gray-400">No assemblies available.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="space-y-4">
+            <!-- Species Card -->
+            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden sticky top-14">
+                <div class="bg-slate-800 text-white px-4 py-2">
+                    <h3 class="text-xs font-semibold"><i class="fa-solid fa-leaf mr-1 text-brand-400"></i> <em>{{ species.name }}</em></h3>
+                </div>
+
+                <!-- Quick Links -->
+                <div class="p-3 space-y-1.5 border-b border-gray-100">
+                    <div class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-2">Quick Links</div>
+                    <a href="{% url 'genome:species_detail' species.pk %}" class="flex items-center text-xs text-gray-600 hover:text-brand-600 py-0.5">
+                        <i class="fa-solid fa-circle-info w-5 text-gray-400"></i> Species Overview
+                    </a>
+                    <a href="{% url 'genome:gene_search' %}?species={{ species.pk }}" class="flex items-center text-xs text-gray-600 hover:text-brand-600 py-0.5">
+                        <i class="fa-solid fa-dna w-5 text-gray-400"></i> Browse Genes
+                    </a>
+                    <a href="{% url 'genome:blast' %}" class="flex items-center text-xs text-gray-600 hover:text-brand-600 py-0.5">
+                        <svg class="adb-ico w-5 text-gray-400" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-blast"></use></svg> BLAST Search
+                    </a>
+                    <a href="{% url 'genome:synteny_viewer' %}" class="flex items-center text-xs text-gray-600 hover:text-brand-600 py-0.5">
+                        <svg class="adb-ico w-5 text-gray-400" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-synteny"></use></svg> Synteny Viewer
+                    </a>
+                </div>
+
+                <!-- External Links -->
+                <div class="p-3 space-y-1.5 border-b border-gray-100">
+                    <div class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-2">External Resources</div>
+                    {% if species.taxonomy_id %}
+                    <a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id={{ species.taxonomy_id }}" target="_blank" class="flex items-center text-xs text-gray-600 hover:text-brand-600 py-0.5">
+                        <i class="fa-solid fa-arrow-up-right-from-square w-5 text-gray-400"></i> NCBI Taxonomy
+                    </a>
+                    <a href="https://www.ncbi.nlm.nih.gov/datasets/genome/?taxon={{ species.taxonomy_id }}" target="_blank" class="flex items-center text-xs text-gray-600 hover:text-brand-600 py-0.5">
+                        <i class="fa-solid fa-arrow-up-right-from-square w-5 text-gray-400"></i> NCBI Genome Datasets
+                    </a>
+                    {% endif %}
+                    <a href="https://en.wikipedia.org/wiki/{{ species.name|urlencode }}" target="_blank" class="flex items-center text-xs text-gray-600 hover:text-brand-600 py-0.5">
+                        <i class="fa-brands fa-wikipedia-w w-5 text-gray-400"></i> Wikipedia
+                    </a>
+                    <a href="https://scholar.google.com/scholar?q=%22{{ species.name|urlencode }}%22+genome" target="_blank" class="flex items-center text-xs text-gray-600 hover:text-brand-600 py-0.5">
+                        <i class="fa-solid fa-graduation-cap w-5 text-gray-400"></i> Google Scholar
+                    </a>
+                </div>
+
+                <!-- Taxonomy -->
+                <div class="p-3">
+                    <div class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-2">Classification</div>
+                    <table class="w-full text-xs">
+                        <tr><td class="py-0.5 text-gray-400 pr-2">Kingdom</td><td class="py-0.5 text-gray-600">Plantae</td></tr>
+                        <tr><td class="py-0.5 text-gray-400 pr-2">Clade</td><td class="py-0.5 text-gray-600">{{ species.clade }}</td></tr>
+                        <tr><td class="py-0.5 text-gray-400 pr-2">Order</td><td class="py-0.5 text-gray-600">{{ species.order }}</td></tr>
+                        <tr><td class="py-0.5 text-gray-400 pr-2">Family</td><td class="py-0.5 text-gray-600">{{ species.family }}</td></tr>
+                        <tr><td class="py-0.5 text-gray-400 pr-2">Genus</td><td class="py-0.5 text-gray-600 italic">{{ species.name|truncatewords:1 }}</td></tr>
+                        <tr><td class="py-0.5 text-gray-400 pr-2">Species</td><td class="py-0.5 text-gray-600 italic font-medium">{{ species.name }}</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

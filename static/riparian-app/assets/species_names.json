@@ -1,0 +1,27 @@
+{
+  "at": {
+    "fullName": "Arabidopsis thaliana",
+    "commonName": "Thale cress",
+    "description": "Model plant organism"
+  },
+  "vv": {
+    "fullName": "Vitis vinifera", 
+    "commonName": "Grape",
+    "description": "Wine grape"
+  },
+  "bn": {
+    "fullName": "Brassica napus",
+    "commonName": "Canola",
+    "description": "Oilseed rape"
+  },
+  "os": {
+    "fullName": "Oryza sativa",
+    "commonName": "Rice",
+    "description": "Asian rice"
+  },
+  "sb": {
+    "fullName": "Sorghum bicolor",
+    "commonName": "Sorghum",
+    "description": "Great millet"
+  }
+}

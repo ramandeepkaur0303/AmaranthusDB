@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+
+{% block title %}BLAST-IT Home Page{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section">
+    <div class="container">
+        <div class="hero-content">
+            <h1 class="hero-title">BLAST-IT</h1>
+            <p class="hero-subtitle">Advanced Sequence Analysis Made Simple</p>
+            
+            <div class="hero-features">
+                <div class="hero-feature">
+                    <i class="fa fa-search"></i>
+                    <h4>Fast Search</h4>
+                    <p>Lightning-fast sequence alignment</p>
+                </div>
+                <div class="hero-feature">
+                    <i class="fa fa-bar-chart"></i>
+                    <h4>Visual Results</h4>
+                    <p>Interactive BlasterJS visualization</p>
+                </div>
+                <div class="hero-feature">
+                    <i class="fa fa-database"></i>
+                    <h4>Multiple DBs</h4>
+                    <p>Search across various databases</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Form Section -->
+<div class="container">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="blast-card">
+                <div class="card-header">
+                    <i class="fa fa-search"></i> BLAST Search
+                </div>
+                <div class="card-body">
+                    <form id="blastForm" enctype="multipart/form-data" action="{{ url_for('submit_blast') }}" method="post">
+                        <!-- Query Input Section -->
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label class="form-label">
+                                        <i class="fa fa-dna"></i> Query Sequence (FASTA format)
+                                    </label>
+                                    <textarea name="querySeq" class="form-control" rows="6" 
+                                              placeholder="Enter your FASTA sequences here...&#10;Example:&#10;>sequence1&#10;ATCGATCGATCG"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- File Upload -->
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label class="form-label">
+                                        <i class="fa fa-upload"></i> Or Upload FASTA File
+                                    </label>
+                                    <div class="file-upload-wrapper">
+                                        <input type="file" name="queryfile" class="file-upload-input" accept=".fasta,.fa,.txt">
+                                        <label class="file-upload-label">
+                                            <i class="fa fa-cloud-upload"></i>
+                                            <span>Click to upload or drag and drop</span>
+                                            <small class="text-muted">Supported formats: .fasta, .fa, .txt</small>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Program and Database Selection -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label">
+                                        <i class="fa fa-cogs"></i> BLAST Program
+                                    </label>
+                                    <select id="programList" name="program" class="form-control custom-select">
+                                        <option value="blastn" selected>blastn - Nucleotide vs Nucleotide</option>
+                                        <option value="blastp">blastp - Protein vs Protein</option>
+                                        <option value="blastx">blastx - Nucleotide vs Protein (translated)</option>
+                                        <option value="tblastn">tblastn - Protein vs Nucleotide (translated)</option>
+                                        <option value="tblastx">tblastx - Translated Nucleotide vs Translated Nucleotide</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label">
+                                        <i class="fa fa-database"></i> Target Database(s)
+                                    </label>
+                                    <select id="dbList" name="patientIDarray[]" class="form-control" multiple size="4">
+                                        {% for program, dbs in databases.items() %}
+                                            {% for db_file, db_name in dbs.items() %}
+                                                <option value="{{ db_file }}" data-program="{{ program }}">{{ db_name }}</option>
+                                            {% endfor %}
+                                        {% endfor %}
+                                    </select>
+                                    <small class="text-muted">Hold Ctrl/Cmd to select multiple databases</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Advanced Parameters (Collapsible) -->
+                        <div class="panel-group">
+                            <div class="panel panel-default">
+                                <div class="panel-heading">
+                                    <h4 class="panel-title">
+                                        <a data-toggle="collapse" href="#advancedParams" class="advanced-toggle">
+                                            <i class="fa fa-sliders"></i> Advanced Parameters
+                                        </a>
+                                    </h4>
+                                </div>
+                                <div id="advancedParams" class="panel-collapse collapse">
+                                    <div class="panel-body">
+                                        <div id="adv_parameters">
+                                            <!-- Parameters populated by JavaScript -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Buttons -->
+                        <div class="row">
+                            <div class="col-md-12 text-center">
+                                <button type="button" class="btn btn-blast btn-lg" onclick="submitBlast('basic')">
+                                    <i class="fa fa-search"></i> Run BLAST Search
+                                </button>
+                                <button type="reset" class="btn btn-secondary btn-lg" style="margin-left: 15px;">
+                                    <i class="fa fa-refresh"></i> Reset Form
+                                </button>
+                            </div>
+                        </div>
+
+                        <input type="hidden" name="blast_flag" value="1">
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Database configuration as JSON -->
+<script type="application/json" id="database-config">
+{{ databases | tojson }}
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Load database configuration from JSON
+var dbConfig = JSON.parse(document.getElementById('database-config').textContent);
+
+function updateDatabaseList() {
+    var program = document.getElementById('programList').value;
+    var dbList = document.getElementById('dbList');
+    
+    // Clear existing options
+    dbList.innerHTML = '';
+    
+    // Add databases for selected program
+    if (dbConfig[program]) {
+        for (var dbFile in dbConfig[program]) {
+            var option = document.createElement('option');
+            option.value = dbFile;
+            option.textContent = dbConfig[program][dbFile];
+            dbList.appendChild(option);
+        }
+    }
+}
+
+function updateAdvancedParameters() {
+    var program = document.getElementById('programList').value;
+    var container = document.getElementById('adv_parameters');
+    var html = '';
+    
+    switch(program) {
+        case 'blastn':
+            html = `
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="form-label">Word Size</label>
+                            <input type="number" name="word_size" class="form-control" value="11" min="4">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="form-label">E-value Threshold</label>
+                            <input type="text" name="evalue" class="form-control" value="10">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="form-label">Gap Costs</label>
+                            <select name="gapopen" class="form-control">
+                                <option value="5,2">Existence: 5, Extension: 2</option>
+                                <option value="2,2">Existence: 2, Extension: 2</option>
+                                <option value="1,2">Existence: 1, Extension: 2</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            `;
+            break;
+        case 'blastp':
+        case 'blastx':
+            html = `
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="form-label">Word Size</label>
+                            <input type="number" name="word_size" class="form-control" value="3" min="2">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="form-label">E-value Threshold</label>
+                            <input type="text" name="evalue" class="form-control" value="10">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="form-label">Scoring Matrix</label>
+                            <select name="matrix" class="form-control">
+                                <option value="BLOSUM62" selected>BLOSUM62</option>
+                                <option value="BLOSUM45">BLOSUM45</option>
+                                <option value="BLOSUM80">BLOSUM80</option>
+                                <option value="PAM30">PAM30</option>
+                                <option value="PAM70">PAM70</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            `;
+            break;
+        case 'tblastn':
+        case 'tblastx':
+            html = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Word Size</label>
+                            <input type="number" name="word_size" class="form-control" value="3" min="2">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">E-value Threshold</label>
+                            <input type="text" name="evalue" class="form-control" value="10">
+                        </div>
+                    </div>
+                </div>
+            `;
+            break;
+    }
+    
+    container.innerHTML = html;
+}
+
+function submitBlast(searchType) {
+    var form = document.getElementById('blastForm');
+    var querySeq = form.querySeq.value.trim();
+    var queryFile = form.queryfile.value;
+    var selectedDbs = Array.from(form.querySelectorAll('#dbList option:checked'));
+    
+    // Validation
+    if (!querySeq && !queryFile) {
+        alert('Please enter your query sequence or upload your FASTA sequence file.');
+        return false;
+    }
+    
+    if (querySeq && !querySeq.includes('>')) {
+        alert('Please ensure your sequence is in FASTA format (should start with >).');
+        return false;
+    }
+    
+    if (selectedDbs.length === 0) {
+        alert('Please select at least one database to search against.');
+        return false;
+    }
+    
+    // Add search type
+    var searchTypeInput = document.createElement('input');
+    searchTypeInput.type = 'hidden';
+    searchTypeInput.name = 'searchType';
+    searchTypeInput.value = searchType;
+    form.appendChild(searchTypeInput);
+    
+    // Show loading state
+    var submitBtn = event.target;
+    var originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Processing...';
+    submitBtn.disabled = true;
+    
+    form.submit();
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updateDatabaseList();
+    updateAdvancedParameters();
+    
+    // Update databases when program changes
+    document.getElementById('programList').addEventListener('change', function() {
+        updateDatabaseList();
+        updateAdvancedParameters();
+    });
+    
+    // File upload visual feedback
+    var fileInput = document.querySelector('.file-upload-input');
+    var fileLabel = document.querySelector('.file-upload-label span');
+    
+    fileInput.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+            fileLabel.textContent = 'File selected: ' + this.files[0].name;
+        } else {
+            fileLabel.textContent = 'Click to upload or drag and drop';
+        }
+    });
+});
+</script>
+{% endblock %}

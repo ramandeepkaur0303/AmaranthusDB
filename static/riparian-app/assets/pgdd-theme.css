@@ -1,0 +1,371 @@
+/* PGDD Theme CSS for Riparian Plot Visualizer */
+:root {
+    --pgdd-primary: #10b981;
+    --pgdd-secondary: #059669;
+    --pgdd-light: #d1fae5;
+    --pgdd-ultra-light: #f0fdf4;
+    --pgdd-text-primary: #1f2937;
+    --pgdd-text-secondary: #4b5563;
+    --pgdd-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --pgdd-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f9fafb;
+}
+
+/* PGDD Header Styles */
+.pgdd-navbar {
+    background: linear-gradient(135deg, var(--pgdd-primary) 0%, var(--pgdd-secondary) 100%);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.pgdd-header-card {
+    background: white;
+    border-radius: 0.75rem;
+    box-shadow: var(--pgdd-shadow-sm);
+    padding: 1.5rem;
+    border: none;
+}
+
+.pgdd-icon-container {
+    background: linear-gradient(135deg, var(--pgdd-primary) 0%, var(--pgdd-secondary) 100%);
+    border-radius: 1rem;
+    padding: 0.75rem;
+    margin-right: 1rem;
+}
+
+.pgdd-loader-container {
+    display: block;
+    text-align: center;
+    padding: 3rem 0;
+}
+
+.pgdd-spinner {
+    width: 3rem;
+    height: 3rem;
+    color: var(--pgdd-primary);
+}
+
+.pgdd-main-container {
+    background: white;
+    border-radius: 0.75rem;
+    box-shadow: var(--pgdd-shadow-sm);
+    border: none;
+    display: none;
+    min-height: 600px;
+}
+
+/* Override container styles for better integration */
+.container {
+    min-height: initial;
+}
+
+/* Fix for original app container conflicts */
+#tool-root .container {
+    min-height: initial;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+}
+
+/* Ensure proper spacing and layout */
+.container-fluid {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+}
+
+/* Form controls matching PGDD style */
+.form-control, .form-select {
+    background: #f8fafc;
+    border: none;
+    border-radius: 0.75rem;
+    padding: 0.75rem 1rem;
+    box-shadow: var(--pgdd-shadow-sm);
+}
+
+.btn-pgdd-primary {
+    background: linear-gradient(135deg, var(--pgdd-primary) 0%, var(--pgdd-secondary) 100%);
+    border: none;
+    border-radius: 0.75rem;
+    padding: 0.875rem 1.5rem;
+    color: white;
+    font-weight: 600;
+}
+
+.btn-pgdd-primary:hover {
+    background: linear-gradient(135deg, var(--pgdd-secondary) 0%, #047857 100%);
+    color: white;
+}
+
+/* Card styles */
+.card {
+    border: none;
+    border-radius: 0.75rem;
+    box-shadow: var(--pgdd-shadow-sm);
+}
+
+.card-header {
+    background: var(--pgdd-ultra-light);
+    border-bottom: 1px solid var(--pgdd-light);
+    border-radius: 0.75rem 0.75rem 0 0 !important;
+}
+
+/* Text colors */
+.text-pgdd-primary {
+    color: var(--pgdd-primary) !important;
+}
+
+.text-pgdd-secondary {
+    color: var(--pgdd-text-secondary) !important;
+}
+
+/* Background colors */
+.bg-pgdd-light {
+    background-color: var(--pgdd-light) !important;
+}
+
+.bg-pgdd-ultra-light {
+    background-color: var(--pgdd-ultra-light) !important;
+}
+
+/* Badge styles */
+.badge-pgdd {
+    background: linear-gradient(135deg, var(--pgdd-light) 0%, #ecfdf5 100%);
+    color: var(--pgdd-primary);
+    font-weight: 600;
+}
+
+/* Enhanced visualization container styles */
+.visualization-container {
+    background: white;
+    border-radius: 0.75rem;
+    box-shadow: var(--pgdd-shadow-sm);
+    border: none;
+    padding: 1.5rem;
+    margin: 1rem 0;
+}
+
+.visualization-header {
+    border-bottom: 2px solid var(--pgdd-light);
+    padding-bottom: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.visualization-title {
+    color: var(--pgdd-text-primary);
+    font-weight: 600;
+    font-size: 1.25rem;
+    margin: 0;
+}
+
+/* Control panel styling */
+.control-panel {
+    background: var(--pgdd-ultra-light);
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--pgdd-light);
+}
+
+.control-group {
+    margin-bottom: 1.5rem;
+}
+
+.control-group:last-child {
+    margin-bottom: 0;
+}
+
+.control-label {
+    font-weight: 600;
+    color: var(--pgdd-text-primary);
+    margin-bottom: 0.5rem;
+    display: block;
+}
+
+/* Enhanced button styles */
+.btn-pgdd-outline {
+    border: 2px solid var(--pgdd-primary);
+    color: var(--pgdd-primary);
+    background: transparent;
+    border-radius: 0.75rem;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-pgdd-outline:hover {
+    background: var(--pgdd-primary);
+    color: white;
+    border-color: var(--pgdd-primary);
+}
+
+.btn-pgdd-secondary {
+    background: var(--pgdd-light);
+    color: var(--pgdd-primary);
+    border: none;
+    border-radius: 0.75rem;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+}
+
+.btn-pgdd-secondary:hover {
+    background: var(--pgdd-primary);
+    color: white;
+}
+
+/* Loading and status indicators */
+.status-indicator {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    border-radius: 2rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.status-success {
+    background: var(--pgdd-light);
+    color: var(--pgdd-primary);
+}
+
+.status-warning {
+    background: #fef3c7;
+    color: #d97706;
+}
+
+.status-error {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+/* Enhanced table styles */
+.table-pgdd {
+    background: white;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    box-shadow: var(--pgdd-shadow-sm);
+}
+
+.table-pgdd thead th {
+    background: var(--pgdd-primary);
+    color: white;
+    font-weight: 600;
+    border: none;
+    padding: 1rem;
+}
+
+.table-pgdd tbody td {
+    padding: 0.75rem 1rem;
+    border-color: var(--pgdd-light);
+}
+
+.table-pgdd tbody tr:hover {
+    background: var(--pgdd-ultra-light);
+}
+
+/* Modal and overlay styles */
+.modal-pgdd .modal-content {
+    border: none;
+    border-radius: 1rem;
+    box-shadow: var(--pgdd-shadow-xl);
+}
+
+.modal-pgdd .modal-header {
+    background: var(--pgdd-primary);
+    color: white;
+    border-radius: 1rem 1rem 0 0;
+    border: none;
+}
+
+.modal-pgdd .modal-body {
+    padding: 2rem;
+}
+
+/* Tooltip styles */
+.tooltip-pgdd {
+    background: var(--pgdd-text-primary);
+    color: white;
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    box-shadow: var(--pgdd-shadow-md);
+}
+
+/* Progress indicators */
+.progress-pgdd {
+    height: 0.5rem;
+    background: var(--pgdd-light);
+    border-radius: 0.25rem;
+    overflow: hidden;
+}
+
+.progress-pgdd .progress-bar {
+    background: linear-gradient(135deg, var(--pgdd-primary) 0%, var(--pgdd-secondary) 100%);
+    transition: width 0.3s ease;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .container-fluid {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+    
+    .pgdd-header-card {
+        padding: 1rem;
+    }
+    
+    .pgdd-icon-container {
+        padding: 0.5rem;
+        margin-right: 0.75rem;
+    }
+    
+    .visualization-container {
+        padding: 1rem;
+    }
+    
+    .control-panel {
+        padding: 1rem;
+    }
+}
+
+/* Footer styles */
+.pgdd-footer {
+    background: var(--pgdd-ultra-light);
+    border-top: 1px solid var(--pgdd-light);
+    margin-top: 3rem;
+}
+
+.pgdd-footer .btn-pgdd-outline {
+    font-size: 0.875rem;
+    padding: 0.375rem 0.75rem;
+}
+
+.pgdd-footer .btn-pgdd-secondary {
+    font-size: 0.875rem;
+    padding: 0.375rem 0.75rem;
+}
+
+/* Dark theme support */
+@media (prefers-color-scheme: dark) {
+    .pgdd-header-card,
+    .visualization-container,
+    .pgdd-main-container {
+        background: #1f2937;
+        color: #f9fafb;
+    }
+    
+    .control-panel {
+        background: #374151;
+        border-color: #4b5563;
+    }
+    
+    .pgdd-footer {
+        background: #374151;
+        border-color: #4b5563;
+    }
+}

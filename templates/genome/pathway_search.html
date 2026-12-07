@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Pathway Search - AmaranthusDB{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-green-700">Home</a> &raquo; Pathway Search
+    </div>
+
+    <div class="border border-gray-200 rounded bg-white mb-4">
+        <div class="page-title-bar px-4 py-2">
+            <h1 class="text-white font-bold text-sm"><svg class="adb-ico text-brand-600 mr-1.5" aria-hidden="true"><use href="/static/img/amaranthusdb-icons.svg?v=4#ico-pathway"></use></svg>Pathway Search (KEGG / GO)</h1>
+        </div>
+        <div class="p-4">
+            <p class="text-xs text-gray-600 mb-4">
+                Search for genes by KEGG pathway, GO term, InterPro or PANTHER family, or functional description across <em>Amaranthus</em> species.
+            </p>
+            <form method="get" action="{% url 'genome:pathway_search' %}">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Search Query</label>
+                        <input type="text" name="q" value="{{ query }}" placeholder="e.g. photosynthesis, GO:0015979, IPR006264, KEGG ID (K01736)"
+                            class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:border-green-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Species</label>
+                        <select name="species" class="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:border-green-500">
+                            <option value="">All Species</option>
+                            {% for sp in species_all %}
+                            <option value="{{ sp.pk }}" {% if species_id == sp.pk|stringformat:"d" %}selected{% endif %}>{{ sp.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="px-4 py-1.5 bg-green-700 text-white rounded text-sm hover:bg-green-800">
+                    <i class="fa-solid fa-magnifying-glass mr-1"></i> Search Pathways
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {% if query %}
+    <div class="border border-gray-200 rounded bg-white">
+        <div class="bg-gray-50 border-b border-gray-200 px-4 py-2 flex justify-between items-center">
+            <h2 class="text-sm font-semibold text-gray-700">Results for "{{ query }}"</h2>
+            <span class="text-xs text-gray-500">{{ page_obj.paginator.count }} gene{{ page_obj.paginator.count|pluralize }}</span>
+        </div>
+        {% if rows %}
+        <table class="w-full text-xs">
+            <thead>
+                <tr class="bg-gray-50 text-left text-gray-600">
+                    <th class="px-4 py-2 font-semibold">Gene ID</th>
+                    <th class="px-4 py-2 font-semibold">Assembly</th>
+                    <th class="px-4 py-2 font-semibold">Matched annotation</th>
+                    <th class="px-4 py-2 font-semibold">Description</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                {% for r in rows %}
+                <tr class="hover:bg-gray-50 align-top">
+                    <td class="px-4 py-2"><a href="{% url 'genome:gene_detail' r.gene.gene_id %}" class="text-green-700 hover:underline font-medium font-mono">{{ r.gene.gene_id }}</a></td>
+                    <td class="px-4 py-2 text-gray-600 whitespace-nowrap">{{ r.gene.assembly.full_display_name }}</td>
+                    <td class="px-4 py-2 text-gray-600">
+                        {% for m in r.matched %}<div><span class="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded text-[10px] mr-1">{{ m.source }}</span><span class="font-mono">{{ m.accession }}</span>{% if m.name %} {{ m.name|truncatechars:70 }}{% endif %}</div>{% empty %}<span class="text-gray-400">description</span>{% endfor %}
+                        {% if r.more %}<div class="text-gray-400">+{{ r.more }} more</div>{% endif %}
+                    </td>
+                    <td class="px-4 py-2 text-gray-600">{{ r.gene.description|default:"-"|truncatechars:70 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if page_obj.paginator.num_pages > 1 %}
+        <div class="px-4 py-2 border-t border-gray-100 flex justify-between items-center text-xs text-gray-500">
+            <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <span class="flex gap-3">
+                {% if page_obj.has_previous %}<a class="text-green-700 hover:underline" href="?{{ query_string }}&page={{ page_obj.previous_page_number }}">&laquo; Previous</a>{% endif %}
+                {% if page_obj.has_next %}<a class="text-green-700 hover:underline" href="?{{ query_string }}&page={{ page_obj.next_page_number }}">Next &raquo;</a>{% endif %}
+            </span>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="px-4 py-8 text-center text-gray-400 text-xs">No genes found matching "{{ query }}".</div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

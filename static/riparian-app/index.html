@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AmaranthusDB Synteny Viewer</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f3f4f6;
+            --panel: #ffffff;
+            --panel-soft: #f8fafc;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #dbe1ea;
+            --border-strong: #cbd5e1;
+            --plus: #2563eb;
+            --minus: #dc2626;
+            --accent: #0f766e;
+            --accent-soft: rgba(15, 118, 110, 0.08);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Inter', Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+        .page {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 18px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 14px;
+        }
+        .header h1 {
+            margin: 0 0 6px;
+            font-size: 18px;
+        }
+        .header p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.45;
+            max-width: 920px;
+        }
+        .chip-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .chip {
+            padding: 6px 10px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: #fff;
+            font-size: 10px;
+            color: var(--muted);
+        }
+        .toolbar,
+        .stats,
+        .panel,
+        .sidebar {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+        .toolbar {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            gap: 12px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .field.span-2 { grid-column: span 2; }
+        .field label {
+            font-size: 9px;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .field select,
+        .field input,
+        .field button {
+            width: 100%;
+            min-height: 40px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #fff;
+            color: var(--text);
+            font-size: 11px;
+        }
+        .field button {
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .field button.secondary {
+            background: var(--panel-soft);
+        }
+        .field button.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            gap: 12px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        .stat {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--panel-soft);
+            min-height: 84px;
+        }
+        .stat .label {
+            margin-bottom: 6px;
+            font-size: 9px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .stat .value {
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+        .stat .subtle {
+            margin-top: 6px;
+            font-size: 10px;
+            color: var(--muted);
+        }
+        .content {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 380px;
+            gap: 14px;
+            align-items: start;
+        }
+        .panel {
+            padding: 12px;
+        }
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .panel-head h2,
+        .sidebar h2 {
+            margin: 0;
+            font-size: 12px;
+        }
+        .panel-head p,
+        .sidebar .section-note {
+            margin: 0;
+            color: var(--muted);
+            font-size: 10px;
+        }
+        .legend {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            align-items: center;
+            font-size: 10px;
+            color: var(--muted);
+        }
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .swatch {
+            width: 12px;
+            height: 12px;
+            border-radius: 999px;
+        }
+        .plot-wrap {
+            position: relative;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #fff;
+            overflow: auto;
+            min-height: 760px;
+        }
+        .micro-panel {
+            margin-top: 14px;
+        }
+        .micro-controls {
+            display: flex;
+            align-items: end;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .micro-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .micro-field label {
+            font-size: 9px;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .micro-field input,
+        .micro-controls button {
+            min-height: 34px;
+            padding: 7px 9px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #fff;
+            color: var(--text);
+            font-size: 10px;
+        }
+        .micro-field input { width: 132px; }
+        .micro-controls button { cursor: pointer; font-weight: 700; }
+        .micro-plot-wrap {
+            min-height: 0;
+            height: 468px;
+        }
+        #micro-plot { width: 1280px; height: 440px; }
+        svg {
+            display: block;
+            width: 1280px;
+            height: 860px;
+        }
+        #plot-wrap {
+            min-height: 0;
+            overflow: hidden;
+        }
+        #plot {
+            width: 100%;
+            min-width: 0;
+            height: auto;
+        }
+        .message {
+            margin-top: 10px;
+            font-size: 10px;
+            color: var(--muted);
+        }
+        .tooltip {
+            position: absolute;
+            min-width: 220px;
+            max-width: 320px;
+            padding: 10px 12px;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(4px);
+            transition: opacity 0.12s ease, transform 0.12s ease;
+            font-size: 10px;
+            color: var(--text);
+        }
+        .tooltip.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .tooltip strong {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 10px;
+        }
+        .sidebar {
+            padding: 12px;
+            position: sticky;
+            top: 16px;
+        }
+        .sidebar-section + .sidebar-section {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+        .kv {
+            display: grid;
+            grid-template-columns: 110px minmax(0, 1fr);
+            gap: 8px 10px;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+        .kv .key {
+            color: var(--muted);
+        }
+        .mini-note {
+            margin-top: 8px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: var(--panel-soft);
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.4;
+        }
+        .table-wrap {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+            max-height: 360px;
+            overflow-y: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+        }
+        thead th {
+            position: sticky;
+            top: 0;
+            background: var(--panel-soft);
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            font-size: 9px;
+            text-align: left;
+            padding: 9px 10px;
+            border-bottom: 1px solid var(--border);
+        }
+        tbody td {
+            padding: 9px 10px;
+            border-bottom: 1px solid #eef2f7;
+            vertical-align: top;
+        }
+        tbody tr {
+            cursor: pointer;
+        }
+        tbody tr:hover {
+            background: #f8fbff;
+        }
+        tbody tr.active {
+            background: var(--accent-soft);
+        }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 9px;
+            font-weight: 700;
+            border: 1px solid transparent;
+        }
+        .pill.plus {
+            color: var(--plus);
+            background: rgba(37, 99, 235, 0.08);
+            border-color: rgba(37, 99, 235, 0.16);
+        }
+        .pill.minus {
+            color: var(--minus);
+            background: rgba(220, 38, 38, 0.08);
+            border-color: rgba(220, 38, 38, 0.16);
+        }
+        .empty {
+            color: var(--muted);
+            font-size: 10px;
+            padding: 12px 0;
+        }
+        @media (max-width: 1380px) {
+            .toolbar,
+            .stats {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+            .content {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                position: static;
+            }
+        }
+        @media (max-width: 860px) {
+            .toolbar,
+            .stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .field.span-2 {
+                grid-column: span 2;
+            }
+        }
+
+        /* Compact scientific-tool treatment: preserve the plot, reduce dashboard chrome. */
+        :root { --bg: #ffffff; --panel-soft: #f8fafc; --border: #d7dde5; --border-strong: #aab5c2; --accent: #0f5d63; --accent-soft: #e6f2f1; }
+        body { font-family: 'Inter', Arial, Helvetica, sans-serif; }
+        .page { max-width: 1680px; padding: 14px 18px 18px; }
+        .header { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+        .header h1 { font-size: 16px; font-weight: 600; margin-bottom: 3px; }
+        .header p { font-size: 10px; max-width: none; }
+        .chip-row { display: none; }
+        .toolbar, .stats, .panel, .sidebar { border-radius: 0; box-shadow: none; }
+        .toolbar { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; padding: 10px 0 12px; border-width: 0 0 1px; margin-bottom: 12px; }
+        .field { gap: 4px; }
+        .field label, .stat .label, thead th, .micro-field label { font-size: 8px; letter-spacing: .06em; }
+        .field select, .field input, .field button, .micro-field input, .micro-controls button { min-height: 31px; padding: 6px 8px; border-radius: 3px; font-size: 10px; }
+        .field button.primary { background: var(--accent); border-color: var(--accent); }
+        .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 0; border-width: 0 0 1px; margin-bottom: 12px; }
+        .stat { min-height: 59px; padding: 8px 10px; border: 0; border-right: 1px solid var(--border); border-radius: 0; background: transparent; }
+        .stat:nth-child(4n) { border-right: 0; }
+        .stat .value { font-size: 12px; font-weight: 600; }
+        .stat .subtle { margin-top: 3px; font-size: 9px; }
+        .content { grid-template-columns: minmax(0, 1fr) 312px; gap: 18px; }
+        .panel { padding: 0; border: 0; }
+        .panel-head { margin: 0 0 7px; }
+        .panel-head h2, .sidebar h2 { font-size: 11px; font-weight: 600; }
+        .panel-head p, .sidebar .section-note, .legend { font-size: 9px; }
+        .plot-wrap { border-radius: 0; border-color: var(--border-strong); }
+        .sidebar { padding: 0 0 0 14px; border-width: 0 0 0 1px; }
+        .sidebar-section + .sidebar-section { margin-top: 11px; padding-top: 11px; }
+        .kv { font-size: 10px; grid-template-columns: 94px minmax(0, 1fr); }
+        .mini-note { padding: 7px 8px; border-radius: 0; font-size: 9px; }
+        .table-wrap { border-radius: 0; max-height: 330px; }
+        tbody td, thead th { padding: 7px 8px; }
+        .tooltip { border-radius: 2px; box-shadow: 0 6px 16px rgba(15, 23, 42, .12); }
+        .swatch { width: 9px; height: 9px; border-radius: 1px; }
+        .micro-panel { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border); }
+        .micro-plot-wrap { border-radius: 0; }
+        @media (max-width: 1380px) { .toolbar { grid-template-columns: repeat(4, minmax(0, 1fr)); } .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+        @media (max-width: 860px) { .toolbar, .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stat:nth-child(2n) { border-right: 0; } }
+    
+        /* AmaranthusDB: plot across the full width with the details beneath it; larger text */
+        .content { grid-template-columns: minmax(0, 1fr) !important; gap: 18px !important; }
+        .sidebar { padding: 16px 0 0 0 !important; border-width: 1px 0 0 0 !important; display: grid !important; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 32px; }
+        .sidebar-section + .sidebar-section { margin-top: 0 !important; padding-top: 0 !important; border-top: 0 !important; }
+        .header h1 { font-size: 19px !important; }
+        .header p { font-size: 13px !important; }
+        .field label, .stat .label, thead th, .micro-field label { font-size: 11px !important; }
+        .field select, .field input, .field button, .micro-field input, .micro-controls button { font-size: 13px !important; }
+        .stat .value { font-size: 15px !important; }
+        .stat .subtle { font-size: 12px !important; }
+        .panel-head h2, .sidebar h2 { font-size: 14px !important; }
+        .panel-head p, .sidebar .section-note, .legend { font-size: 12px !important; }
+        .kv { font-size: 13px !important; grid-template-columns: 120px minmax(0, 1fr) !important; }
+        .mini-note { font-size: 12px !important; }
+        td { font-size: 12px !important; }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="header">
+            <div>
+                <h1>AmaranthusDB Synteny Viewer</h1>
+                <p>Ribbon-style chromosome synteny across local Amaranthus assemblies. Filter block sets, inspect inversions and direct blocks, and export the exact ribbon view that is currently on screen.</p>
+                <div class="chip-row">
+                    <span class="chip">Source: local MCScanX outputs</span>
+                    <span class="chip">Ribbons: collinear blocks</span>
+                    <span class="chip">Tracks: chromosome-scale layout</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="toolbar">
+            <div class="field span-2">
+                <label for="pair-search">Find Comparison</label>
+                <input id="pair-search" type="search" placeholder="Search assembly or species name">
+            </div>
+            <div class="field span-2">
+                <label for="pair-select">Comparison</label>
+                <select id="pair-select"></select>
+            </div>
+            <div class="field">
+                <label for="source-select">Source Chromosome</label>
+                <select id="source-select"></select>
+            </div>
+            <div class="field">
+                <label for="target-select">Target Chromosome</label>
+                <select id="target-select"></select>
+            </div>
+            <div class="field">
+                <label for="orientation-select">Orientation</label>
+                <select id="orientation-select">
+                    <option value="all">Plus and Minus</option>
+                    <option value="plus">Plus Only</option>
+                    <option value="minus">Minus Only</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="min-genes">Minimum Block Genes</label>
+                <input id="min-genes" type="number" min="1" step="1" value="20">
+            </div>
+            <div class="field">
+                <label for="max-blocks">Visible Blocks</label>
+                <input id="max-blocks" type="number" min="10" step="10" value="120">
+            </div>
+            <div class="field">
+                <label for="ribbon-opacity">Ribbon Opacity (%)</label>
+                <input id="ribbon-opacity" type="number" min="5" max="100" step="5" value="22">
+            </div>
+            <div class="field">
+                <label for="stroke-width">Outline Width</label>
+                <input id="stroke-width" type="number" min="0.5" max="4" step="0.5" value="0.8">
+            </div>
+            <div class="field">
+                <label for="highlight-select">Highlight Block</label>
+                <select id="highlight-select">
+                    <option value="">None</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>&nbsp;</label>
+                <button id="reset-btn" class="secondary" type="button">Reset Filters</button>
+            </div>
+            <div class="field">
+                <label>&nbsp;</label>
+                <button id="export-btn" class="primary" type="button">Export SVG</button>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat"><div class="label">Source Assembly</div><div class="value" id="source-name">-</div><div class="subtle" id="source-chr-total">-</div></div>
+            <div class="stat"><div class="label">Target Assembly</div><div class="value" id="target-name">-</div><div class="subtle" id="target-chr-total">-</div></div>
+            <div class="stat"><div class="label">Visible Blocks</div><div class="value" id="block-count">-</div><div class="subtle" id="block-fraction">-</div></div>
+            <div class="stat"><div class="label">Visible Gene Pairs</div><div class="value" id="pair-count">-</div><div class="subtle" id="pair-fraction">-</div></div>
+            <div class="stat"><div class="label">Top Block Score</div><div class="value" id="top-score">-</div><div class="subtle" id="median-score">-</div></div>
+            <div class="stat"><div class="label">Orientation Mix</div><div class="value" id="orientation-note">-</div><div class="subtle" id="orientation-split">-</div></div>
+            <div class="stat"><div class="label">Hovered Block</div><div class="value" id="hovered-block">-</div><div class="subtle" id="hovered-summary">Move over ribbons</div></div>
+            <div class="stat"><div class="label">Selected Block</div><div class="value" id="selected-block">-</div><div class="subtle" id="selected-summary">Choose from table or ribbons</div></div>
+        </div>
+
+        <div class="content">
+            <div class="panel">
+                <div class="panel-head">
+                    <div>
+                        <h2>Chromosome Ribbon View</h2>
+                        <p>Click a ribbon or block row to keep it highlighted. Hover gives per-block coordinates and span.</p>
+                    </div>
+                    <div class="legend">
+                        <span class="legend-item"><span class="swatch" style="background: var(--plus);"></span> Direct block</span>
+                        <span class="legend-item"><span class="swatch" style="background: var(--minus);"></span> Inverted block</span>
+                    </div>
+                </div>
+                <div class="plot-wrap" id="plot-wrap">
+                    <svg id="plot" viewBox="0 0 1280 860"></svg>
+                    <div class="tooltip" id="tooltip"></div>
+                </div>
+                <div class="message" id="message">Loading comparison data...</div>
+            </div>
+
+            <div class="sidebar">
+                <div class="sidebar-section">
+                    <h2>Selection</h2>
+                    <p class="section-note">Focused block details from the current filtered ribbon set.</p>
+                    <div class="kv" id="selection-kv"></div>
+                    <div class="mini-note" id="selection-note">No block selected yet.</div>
+                </div>
+                <div class="sidebar-section">
+                    <h2>Hovered Ribbon</h2>
+                    <p class="section-note">Nearest interactive ribbon under the cursor.</p>
+                    <div class="kv" id="hover-kv"></div>
+                </div>
+                <div class="sidebar-section">
+                    <h2>Top Visible Blocks</h2>
+                    <p class="section-note">Sorted by MCScanX score under the current filters.</p>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Pair</th>
+                                    <th>Genes</th>
+                                    <th>Score</th>
+                                    <th>Mode</th>
+                                </tr>
+                            </thead>
+                            <tbody id="block-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="panel micro-panel">
+            <div class="panel-head">
+                <div>
+                    <h2>Microsynteny Detail</h2>
+                    <p>Selected block at genomic base-pair coordinates. Scroll over either track to zoom and drag a track to pan.</p>
+                </div>
+                <div class="micro-controls">
+                    <div class="micro-field">
+                        <label for="micro-flank">Flank (bp)</label>
+                        <input id="micro-flank" type="number" min="0" step="1000" value="50000">
+                    </div>
+                    <div class="micro-field">
+                        <label for="micro-source-start">Source Start</label>
+                        <input id="micro-source-start" type="number" min="1" step="1">
+                    </div>
+                    <div class="micro-field">
+                        <label for="micro-source-end">Source End</label>
+                        <input id="micro-source-end" type="number" min="1" step="1">
+                    </div>
+                    <div class="micro-field">
+                        <label for="micro-target-start">Target Start</label>
+                        <input id="micro-target-start" type="number" min="1" step="1">
+                    </div>
+                    <div class="micro-field">
+                        <label for="micro-target-end">Target End</label>
+                        <input id="micro-target-end" type="number" min="1" step="1">
+                    </div>
+                    <button id="micro-apply-btn" type="button">Apply Region</button>
+                    <button id="micro-reset-btn" type="button">Reset Block</button>
+                </div>
+            </div>
+            <div class="plot-wrap micro-plot-wrap">
+                <svg id="micro-plot" viewBox="0 0 1280 440"></svg>
+            </div>
+            <div class="message" id="micro-message">Select a ribbon or block row to inspect its gene anchors.</div>
+        </div>
+    </div>
+
+    <script>
+        // Display names for assemblies whose published sequence IDs are accessions (from the genome FASTA headers).
+        // Only the label changes: the data files keep the published IDs.
+        const CHR_DISPLAY_NAMES = {
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364102.1': 'Chr1 (OZ364102.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364103.1': 'Chr2 (OZ364103.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364104.1': 'Chr3 (OZ364104.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364105.1': 'Chr4 (OZ364105.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364106.1': 'Chr5 (OZ364106.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364107.1': 'Chr6 (OZ364107.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364108.1': 'Chr7 (OZ364108.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364109.1': 'Chr8 (OZ364109.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364110.1': 'Chr9 (OZ364110.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364111.1': 'Chr10 (OZ364111.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364112.1': 'Chr11 (OZ364112.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364113.1': 'Chr12 (OZ364113.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364114.1': 'Chr13 (OZ364114.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364115.1': 'Chr14 (OZ364115.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364116.1': 'Chr15 (OZ364116.1)',
+            'Ahypochondriacus_Ahypochondriacus_v3|OZ364117.1': 'Chr16 (OZ364117.1)',
+        };
+        const chrName = (chr) => CHR_DISPLAY_NAMES[chr] || chr.split('|')[1] || chr;
+        // Short name for labels drawn on the plot (e.g. 'Chr11'); the full name shows on hover.
+        const chrShort = (chr) => chrName(chr).replace(/ \(.*\)$/, '');
+        const SYNTENY_DATA_PATH = '../synteny-data';
+        const ASSEMBLY_LABELS = {
+            Aacanthochiton_AMAAk_hap1: 'A. acanthochiton: AMAAk hap1',
+            Aacanthochiton_AMAAk_hap2: 'A. acanthochiton: AMAAk hap2',
+            Aarenicola_AMAAR_hap1: 'A. arenicola: AMAAR hap1',
+            Aarenicola_AMAAR_hap2: 'A. arenicola: AMAAR hap2',
+            Acruentus_ASM1942575v1: 'A. cruentus: ASM1942575v1',
+            Afloridanus_AMAFD_hap1: 'A. floridanus: AMAFD hap1',
+            Afloridanus_AMAFD_hap2: 'A. floridanus: AMAFD hap2',
+            Ahybridus_ASM4840697v1: 'A. hybridus: ASM4840697v1',
+            Ahybridus_hybridus_contigs_scaffolded_to_hypochondriacus: 'A. hybridus: hypochondriacus-scaffolded contigs',
+            Ahybridus_hybridus_polished_contigs: 'A. hybridus: polished contigs',
+            Ahypochondriacus_Ahypochondriacus_v3: 'A. hypochondriacus: v3',
+            'Apalmeri_Amaranthus_palmeri.hap1.genome.v01': 'A. palmeri: hap1 genome v01',
+            'Apalmeri_Amaranthus_palmeri.hap2.genome.v01': 'A. palmeri: hap2 genome v01',
+            Apalmeri_BASF_male_scaffolds: 'A. palmeri: BASF male scaffolds',
+            'Aretroflexus_Amaranthus_retroflexus.v01': 'A. retroflexus: v01',
+            Aspinosus_AMASP_hap1: 'A. spinosus: AMASP hap1',
+            Aspinosus_AMASP_hap2: 'A. spinosus: AMASP hap2',
+            Atricolor_ASM2621246v1: 'A. tricolor: ASM2621246v1',
+            'Atuberculatus_Amaranthus_tuberculatus.hap1.v01': 'A. tuberculatus: hap1 v01',
+            'Atuberculatus_Amaranthus_tuberculatus.hap2.v01': 'A. tuberculatus: hap2 v01',
+            Atuberculatus_Male_WH_Chromosomes: 'A. tuberculatus: Male WH chromosomes',
+            Atuberculatus_Male_WH_haplotype_contigs: 'A. tuberculatus: Male WH haplotype contigs',
+        };
+        let PAIRS = [];
+
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+        const state = {
+            cache: new Map(),
+            visibleBlocks: [],
+            hoveredBlockId: null,
+            selectedBlockId: null,
+            microBlockId: null,
+            microWindow: null,
+            microDrag: null,
+        };
+
+        const svg = document.getElementById('plot');
+        const microSvg = document.getElementById('micro-plot');
+        const tooltip = document.getElementById('tooltip');
+        const pairSelect = document.getElementById('pair-select');
+        const pairSearchInput = document.getElementById('pair-search');
+        const microFlankInput = document.getElementById('micro-flank');
+        const microSourceStartInput = document.getElementById('micro-source-start');
+        const microSourceEndInput = document.getElementById('micro-source-end');
+        const microTargetStartInput = document.getElementById('micro-target-start');
+        const microTargetEndInput = document.getElementById('micro-target-end');
+        const microApplyBtn = document.getElementById('micro-apply-btn');
+        const microResetBtn = document.getElementById('micro-reset-btn');
+        const microMessage = document.getElementById('micro-message');
+        const minGenesInput = document.getElementById('min-genes');
+        const maxBlocksInput = document.getElementById('max-blocks');
+        const ribbonOpacityInput = document.getElementById('ribbon-opacity');
+        const strokeWidthInput = document.getElementById('stroke-width');
+        const sourceSelect = document.getElementById('source-select');
+        const targetSelect = document.getElementById('target-select');
+        const orientationSelect = document.getElementById('orientation-select');
+        const highlightSelect = document.getElementById('highlight-select');
+        const resetBtn = document.getElementById('reset-btn');
+        const exportBtn = document.getElementById('export-btn');
+        const messageEl = document.getElementById('message');
+        const blockTableBody = document.getElementById('block-table-body');
+        const hoverKv = document.getElementById('hover-kv');
+        const selectionKv = document.getElementById('selection-kv');
+
+        function naturalCompare(a, b) {
+            return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+        }
+
+        function formatNumber(n) {
+            return new Intl.NumberFormat('en-US').format(n);
+        }
+
+        function formatMb(bp) {
+            return `${(bp / 1000000).toFixed(1)} Mb`;
+        }
+
+        function setMessage(msg) {
+            messageEl.textContent = msg;
+        }
+
+        function formatAssemblyLabel(assembly) {
+            return ASSEMBLY_LABELS[assembly] || assembly;
+        }
+
+        function populatePairSelect() {
+            const selectedPair = pairSelect.value;
+            const query = pairSearchInput.value.trim().toLowerCase();
+            const matches = PAIRS.filter((pair) => !query || `${pair.label} ${pair.id}`.toLowerCase().includes(query));
+            pairSelect.innerHTML = matches.map((pair) => `<option value="${pair.id}">${pair.label}</option>`).join('');
+            pairSelect.disabled = !matches.length;
+            if (matches.length) {
+                pairSelect.value = matches.some((pair) => pair.id === selectedPair) ? selectedPair : matches[0].id;
+            }
+            setMessage(`${matches.length} of ${PAIRS.length} comparisons available`);
+        }
+
+        async function loadPairs() {
+            const response = await fetch(`${SYNTENY_DATA_PATH}/pairs.txt`);
+            if (!response.ok) throw new Error(`Could not load pair list (${response.status})`);
+            PAIRS = (await response.text())
+                .split(/\r?\n/)
+                .map((id) => id.trim())
+                .filter(Boolean)
+                .map((id) => {
+                    const [source, target] = id.split('__vs__');
+                    return { id, label: `${formatAssemblyLabel(source)} vs ${formatAssemblyLabel(target)}` };
+                });
+            if (!PAIRS.length) throw new Error('The pair list is empty');
+        }
+
+        function parseGff(text) {
+            const genes = new Map();
+            const chrLengths = new Map();
+            text.split(/\r?\n/).forEach((line) => {
+                if (!line.trim()) return;
+                const parts = line.split('\t');
+                if (parts.length < 4) return;
+                const chr = parts[0];
+                const gene = parts[1];
+                const start = Number(parts[2]);
+                const end = Number(parts[3]);
+                if (!Number.isFinite(start) || !Number.isFinite(end)) return;
+                genes.set(gene, { chr, start, end });
+                chrLengths.set(chr, Math.max(chrLengths.get(chr) || 0, end));
+            });
+            return { genes, chrLengths };
+        }
+
+        function parseCollinearity(text, genes) {
+            const blocks = [];
+            let current = null;
+
+            function finalizeBlock() {
+                if (!current || !current.points.length) return;
+                current.sourceStart = Math.min(...current.points.map((p) => p.source.start));
+                current.sourceEnd = Math.max(...current.points.map((p) => p.source.end));
+                current.targetStart = Math.min(...current.points.map((p) => p.target.start));
+                current.targetEnd = Math.max(...current.points.map((p) => p.target.end));
+                current.geneCount = current.points.length;
+                current.id = `block-${current.index}`;
+                blocks.push(current);
+            }
+
+            text.split(/\r?\n/).forEach((line) => {
+                if (line.startsWith('## Alignment')) {
+                    finalizeBlock();
+                    const match = line.match(/^## Alignment\s+(\d+):\s+score=([^\s]+)\s+e_value=([^\s]+)\s+N=(\d+)\s+([^&]+)&([^\s]+)\s+(plus|minus)$/);
+                    if (!match) {
+                        current = null;
+                        return;
+                    }
+                    current = {
+                        index: Number(match[1]),
+                        score: Number(match[2]),
+                        eValue: match[3],
+                        declaredN: Number(match[4]),
+                        sourceChr: match[5],
+                        targetChr: match[6],
+                        orientation: match[7],
+                        points: [],
+                    };
+                    return;
+                }
+                if (!current || !line.trim() || line.startsWith('#')) return;
+                // MCScanX anchor line: "  0-  0:\tgeneA\tgeneB\t  6e-45" - drop the "block-anchor:" prefix first,
+                // because "0-  0:" splits into two tokens when both indexes are below 100.
+                const parts = line.replace(/^\s*\d+-\s*\d+:\s*/, '').trim().split(/\s+/);
+                if (parts.length < 3) return;
+                const source = genes.get(parts[0]);
+                const target = genes.get(parts[1]);
+                if (!source || !target) return;
+                current.points.push({ sourceGene: parts[0], targetGene: parts[1], source, target });
+            });
+
+            finalizeBlock();
+            return blocks;
+        }
+
+        function buildLayout(chromosomes, lengths, startPx, usablePx) {
+            const total = chromosomes.reduce((sum, chr) => sum + (lengths.get(chr) || 0), 0);
+            const map = new Map();
+            let offset = startPx;
+            chromosomes.forEach((chr) => {
+                const length = lengths.get(chr) || 1;
+                const size = (length / total) * usablePx;
+                map.set(chr, { start: offset, end: offset + size, length });
+                offset += size;
+            });
+            return map;
+        }
+
+        async function loadPair(pairId) {
+            if (state.cache.has(pairId)) return state.cache.get(pairId);
+            const [gffText, colText] = await Promise.all([
+                fetch(`${SYNTENY_DATA_PATH}/${pairId}.gff`).then((r) => {
+                    if (!r.ok) throw new Error(`Could not load GFF (${r.status})`);
+                    return r.text();
+                }),
+                fetch(`${SYNTENY_DATA_PATH}/${pairId}.collinearity`).then((r) => {
+                    if (!r.ok) throw new Error(`Could not load collinearity data (${r.status})`);
+                    return r.text();
+                }),
+            ]);
+            const gff = parseGff(gffText);
+            const blocks = parseCollinearity(colText, gff.genes);
+            const [sourceAssembly, targetAssembly] = pairId.split('__vs__');
+            const sourceChromosomes = Array.from(gff.chrLengths.keys()).filter((chr) => chr.startsWith(`${sourceAssembly}|`)).sort(naturalCompare);
+            const targetChromosomes = Array.from(gff.chrLengths.keys()).filter((chr) => chr.startsWith(`${targetAssembly}|`)).sort(naturalCompare);
+            const totalGenes = blocks.reduce((sum, block) => sum + block.geneCount, 0);
+            const payload = { pairId, sourceAssembly, targetAssembly, sourceChromosomes, targetChromosomes, genes: gff.genes, chrLengths: gff.chrLengths, blocks, totalGenes };
+            state.cache.set(pairId, payload);
+            return payload;
+        }
+
+        function populateSelect(select, chromosomes, preserveValue) {
+            const current = preserveValue && chromosomes.includes(select.value) ? select.value : 'all';
+            select.innerHTML = '<option value="all">All</option>' + chromosomes.map((chr) => {
+                const label = chrName(chr);
+                return `<option value="${chr}">${label}</option>`;
+            }).join('');
+            select.value = current;
+        }
+
+        function applyFilters(data) {
+            const minGenes = Math.max(1, Number(minGenesInput.value) || 1);
+            const maxBlocks = Math.max(10, Number(maxBlocksInput.value) || 10);
+            const sourceFilter = sourceSelect.value || 'all';
+            const targetFilter = targetSelect.value || 'all';
+            const orientationFilter = orientationSelect.value || 'all';
+
+            return data.blocks
+                .filter((block) => block.geneCount >= minGenes)
+                .filter((block) => sourceFilter === 'all' || block.sourceChr === sourceFilter)
+                .filter((block) => targetFilter === 'all' || block.targetChr === targetFilter)
+                .filter((block) => orientationFilter === 'all' || block.orientation === orientationFilter)
+                .sort((a, b) => b.score - a.score)
+                .slice(0, maxBlocks);
+        }
+
+        function setStats(data, visibleBlocks) {
+            const visiblePairs = visibleBlocks.reduce((sum, block) => sum + block.geneCount, 0);
+            const plusCount = visibleBlocks.filter((block) => block.orientation === 'plus').length;
+            const minusCount = visibleBlocks.filter((block) => block.orientation === 'minus').length;
+            const scores = visibleBlocks.map((block) => block.score).sort((a, b) => a - b);
+            const medianScore = scores.length ? scores[Math.floor(scores.length / 2)] : 0;
+
+            document.getElementById('source-name').textContent = data.sourceAssembly;
+            document.getElementById('source-chr-total').textContent = `${data.sourceChromosomes.length} chromosomes`;
+            document.getElementById('target-name').textContent = data.targetAssembly;
+            document.getElementById('target-chr-total').textContent = `${data.targetChromosomes.length} chromosomes`;
+            document.getElementById('block-count').textContent = formatNumber(visibleBlocks.length);
+            document.getElementById('block-fraction').textContent = `${formatNumber(data.blocks.length)} total blocks`;
+            document.getElementById('pair-count').textContent = formatNumber(visiblePairs);
+            document.getElementById('pair-fraction').textContent = `${formatNumber(data.totalGenes)} total gene pairs`;
+            document.getElementById('top-score').textContent = visibleBlocks.length ? formatNumber(Math.round(visibleBlocks[0].score)) : '-';
+            document.getElementById('median-score').textContent = visibleBlocks.length ? `median ${formatNumber(Math.round(medianScore))}` : '-';
+            document.getElementById('orientation-note').textContent = visibleBlocks.length ? `${plusCount} / ${minusCount}` : '-';
+            document.getElementById('orientation-split').textContent = 'plus / minus blocks';
+        }
+
+        function updateBlockSelectors(visibleBlocks) {
+            const options = ['<option value="">None</option>'].concat(visibleBlocks.map((block) => {
+                const src = chrName(block.sourceChr);
+                const tgt = chrName(block.targetChr);
+                return `<option value="${block.id}">#${block.index} ${src} -> ${tgt}</option>`;
+            }));
+            highlightSelect.innerHTML = options.join('');
+            if (!visibleBlocks.some((block) => block.id === state.selectedBlockId)) {
+                state.selectedBlockId = '';
+            }
+            highlightSelect.value = state.selectedBlockId || '';
+        }
+
+        function renderKv(target, rows) {
+            target.innerHTML = rows.map(([key, value]) => `<div class="key">${key}</div><div>${value}</div>`).join('');
+        }
+
+        function blockSummary(block) {
+            if (!block) return null;
+            return [
+                ['Block', `#${block.index}`],
+                ['Pair', `${chrName(block.sourceChr)} -> ${chrName(block.targetChr)}`],
+                ['Genes', formatNumber(block.geneCount)],
+                ['Score', formatNumber(Math.round(block.score))],
+                ['Mode', block.orientation === 'plus' ? 'Plus' : 'Minus'],
+                ['Source span', formatMb(block.sourceEnd - block.sourceStart)],
+                ['Target span', formatMb(block.targetEnd - block.targetStart)],
+            ];
+        }
+
+        function updateSelectionPanels() {
+            const hovered = state.visibleBlocks.find((block) => block.id === state.hoveredBlockId) || null;
+            const selected = state.visibleBlocks.find((block) => block.id === state.selectedBlockId) || null;
+
+            document.getElementById('hovered-block').textContent = hovered ? `#${hovered.index}` : '-';
+            document.getElementById('hovered-summary').textContent = hovered ? `${chrName(hovered.sourceChr)} -> ${chrName(hovered.targetChr)}` : 'Move over ribbons';
+            document.getElementById('selected-block').textContent = selected ? `#${selected.index}` : '-';
+            document.getElementById('selected-summary').textContent = selected ? `${formatNumber(selected.geneCount)} genes, score ${formatNumber(Math.round(selected.score))}` : 'Choose from table or ribbons';
+
+            renderKv(hoverKv, hovered ? blockSummary(hovered) : [['Block', '-'], ['Status', 'No hover target']]);
+            renderKv(selectionKv, selected ? blockSummary(selected) : [['Block', '-'], ['Status', 'No selected block']]);
+            document.getElementById('selection-note').textContent = selected
+                ? `Focused block links ${chrName(selected.sourceChr)} and ${chrName(selected.targetChr)}.`
+                : 'No block selected yet.';
+        }
+
+        function renderBlockTable(visibleBlocks) {
+            if (!visibleBlocks.length) {
+                blockTableBody.innerHTML = '<tr><td colspan="5" class="empty">No visible blocks under the current filters.</td></tr>';
+                return;
+            }
+            blockTableBody.innerHTML = visibleBlocks.map((block) => {
+                const pair = `${chrName(block.sourceChr)} -> ${chrName(block.targetChr)}`;
+                const active = block.id === state.selectedBlockId ? 'active' : '';
+                const pillClass = block.orientation === 'plus' ? 'plus' : 'minus';
+                return `
+                    <tr class="${active}" data-block-id="${block.id}">
+                        <td>#${block.index}</td>
+                        <td>${pair}</td>
+                        <td>${formatNumber(block.geneCount)}</td>
+                        <td>${formatNumber(Math.round(block.score))}</td>
+                        <td><span class="pill ${pillClass}">${block.orientation}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function clearSvg() {
+            while (svg.firstChild) svg.removeChild(svg.firstChild);
+        }
+
+        function addSvg(tag, attrs, parent = svg) {
+            const el = document.createElementNS(SVG_NS, tag);
+            Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
+            parent.appendChild(el);
+            return el;
+        }
+
+        function setTooltip(block, x, y) {
+            if (!block) {
+                tooltip.classList.remove('visible');
+                return;
+            }
+            tooltip.innerHTML = `
+                <strong>Block #${block.index}</strong>
+                <div>${chrName(block.sourceChr)} -> ${chrName(block.targetChr)}</div>
+                <div>Genes: ${formatNumber(block.geneCount)}</div>
+                <div>Score: ${formatNumber(Math.round(block.score))}</div>
+                <div>Mode: ${block.orientation}</div>
+            `;
+            tooltip.style.left = `${Math.min(x + 16, 1020)}px`;
+            tooltip.style.top = `${Math.max(y + 8, 12)}px`;
+            tooltip.classList.add('visible');
+        }
+
+        function clearMicroSvg() {
+            while (microSvg.firstChild) microSvg.removeChild(microSvg.firstChild);
+        }
+
+        function formatBp(value) {
+            return new Intl.NumberFormat('en-US').format(Math.round(value));
+        }
+
+        function clampWindow(range, chromosomeLength) {
+            const minimumSpan = Math.min(100, chromosomeLength);
+            const span = Math.max(minimumSpan, Math.min(chromosomeLength, range[1] - range[0]));
+            const start = Math.max(1, Math.min(chromosomeLength - span + 1, range[0]));
+            return [start, start + span];
+        }
+
+        function selectedMicroBlock(data) {
+            return data.blocks.find((block) => block.id === state.selectedBlockId)
+                || state.visibleBlocks.find((block) => block.id === state.selectedBlockId)
+                || state.visibleBlocks[0]
+                || data.blocks[0]
+                || null;
+        }
+
+        function resetMicroWindow(data, block) {
+            if (!block) return;
+            const flank = Math.max(0, Number(microFlankInput.value) || 0);
+            const sourceLength = data.chrLengths.get(block.sourceChr) || block.sourceEnd;
+            const targetLength = data.chrLengths.get(block.targetChr) || block.targetEnd;
+            state.microBlockId = block.id;
+            state.microWindow = {
+                source: clampWindow([block.sourceStart - flank, block.sourceEnd + flank], sourceLength),
+                target: clampWindow([block.targetStart - flank, block.targetEnd + flank], targetLength),
+            };
+            syncMicroCoordinateInputs();
+        }
+
+        function syncMicroCoordinateInputs() {
+            if (!state.microWindow) return;
+            microSourceStartInput.value = Math.round(state.microWindow.source[0]);
+            microSourceEndInput.value = Math.round(state.microWindow.source[1]);
+            microTargetStartInput.value = Math.round(state.microWindow.target[0]);
+            microTargetEndInput.value = Math.round(state.microWindow.target[1]);
+        }
+
+        function applyMicroRegion(data, block) {
+            const sourceLength = data.chrLengths.get(block.sourceChr) || block.sourceEnd;
+            const targetLength = data.chrLengths.get(block.targetChr) || block.targetEnd;
+            const sourceStart = Number(microSourceStartInput.value);
+            const sourceEnd = Number(microSourceEndInput.value);
+            const targetStart = Number(microTargetStartInput.value);
+            const targetEnd = Number(microTargetEndInput.value);
+            if (![sourceStart, sourceEnd, targetStart, targetEnd].every(Number.isFinite)
+                || sourceEnd <= sourceStart || targetEnd <= targetStart) {
+                microMessage.textContent = 'Enter a valid start and end coordinate for both assemblies.';
+                return false;
+            }
+            state.microBlockId = block.id;
+            state.microWindow = {
+                source: clampWindow([sourceStart, sourceEnd], sourceLength),
+                target: clampWindow([targetStart, targetEnd], targetLength),
+            };
+            syncMicroCoordinateInputs();
+            return true;
+        }
+
+        function drawMicroTicks(parent, range, y, color) {
+            const width = 1080;
+            const left = 100;
+            for (let index = 0; index <= 4; index += 1) {
+                const value = range[0] + ((range[1] - range[0]) * index / 4);
+                const x = left + (width * index / 4);
+                addSvg('line', { x1: x, y1: y - 6, x2: x, y2: y + 6, stroke: color, 'stroke-width': 1 }, parent);
+                const label = addSvg('text', { x, y: y + 25, 'text-anchor': 'middle', 'font-size': 11, fill: '#64748b' }, parent);
+                label.textContent = formatBp(value);
+            }
+        }
+
+        function drawMicroSynteny(data) {
+            clearMicroSvg();
+            const block = selectedMicroBlock(data);
+            if (!block) {
+                microMessage.textContent = 'No syntenic block is available for this comparison.';
+                return;
+            }
+            if (state.microBlockId !== block.id || !state.microWindow) resetMicroWindow(data, block);
+            syncMicroCoordinateInputs();
+
+            const width = 1280;
+            const left = 100;
+            const trackWidth = 1080;
+            const sourceY = 132;
+            const targetY = 312;
+            const trackHeight = 18;
+            const sourceRange = state.microWindow.source;
+            const targetRange = state.microWindow.target;
+            const sourceX = (position) => left + ((position - sourceRange[0]) / (sourceRange[1] - sourceRange[0])) * trackWidth;
+            const targetX = (position) => left + ((position - targetRange[0]) / (targetRange[1] - targetRange[0])) * trackWidth;
+            const inRange = (gene, chromosome, range) => gene.chr === chromosome && gene.end >= range[0] && gene.start <= range[1];
+
+            addSvg('rect', { x: 0, y: 0, width, height: 440, fill: '#ffffff' }, microSvg);
+            const heading = addSvg('text', { x: left, y: 32, 'font-size': 14, 'font-weight': 700, fill: '#0f172a' }, microSvg);
+            heading.textContent = `Block #${block.index} | ${block.orientation} | ${formatBp(block.geneCount)} collinear genes`;
+            const hint = addSvg('text', { x: left, y: 52, 'font-size': 12, fill: '#64748b' }, microSvg);
+            hint.textContent = 'Coordinates are genomic base pairs; colored links are MCScanX collinear gene anchors.';
+
+            addSvg('rect', { x: left, y: sourceY, width: trackWidth, height: trackHeight, fill: '#0f172a', rx: 3 }, microSvg);
+            addSvg('rect', { x: left, y: targetY, width: trackWidth, height: trackHeight, fill: '#0f172a', rx: 3 }, microSvg);
+            const sourceLabel = addSvg('text', { x: left, y: sourceY - 16, 'font-size': 13, 'font-weight': 700, fill: '#334155' }, microSvg);
+            sourceLabel.textContent = `${chrName(block.sourceChr)}: ${formatBp(sourceRange[0])}-${formatBp(sourceRange[1])} bp`;
+            const targetLabel = addSvg('text', { x: left, y: targetY - 16, 'font-size': 13, 'font-weight': 700, fill: '#334155' }, microSvg);
+            targetLabel.textContent = `${chrName(block.targetChr)}: ${formatBp(targetRange[0])}-${formatBp(targetRange[1])} bp`;
+            drawMicroTicks(microSvg, sourceRange, sourceY + trackHeight, '#64748b');
+            drawMicroTicks(microSvg, targetRange, targetY + trackHeight, '#64748b');
+
+            const genes = Array.from(data.genes.values());
+            genes.filter((gene) => inRange(gene, block.sourceChr, sourceRange)).forEach((gene) => {
+                const x1 = Math.max(left, sourceX(gene.start));
+                const x2 = Math.min(left + trackWidth, sourceX(gene.end));
+                addSvg('rect', { x: x1, y: sourceY - 5, width: Math.max(2, x2 - x1), height: trackHeight + 10, fill: '#94a3b8', 'fill-opacity': 0.7, rx: 1 }, microSvg);
+            });
+            genes.filter((gene) => inRange(gene, block.targetChr, targetRange)).forEach((gene) => {
+                const x1 = Math.max(left, targetX(gene.start));
+                const x2 = Math.min(left + trackWidth, targetX(gene.end));
+                addSvg('rect', { x: x1, y: targetY - 5, width: Math.max(2, x2 - x1), height: trackHeight + 10, fill: '#94a3b8', 'fill-opacity': 0.7, rx: 1 }, microSvg);
+            });
+
+            const linkColor = block.orientation === 'minus' ? '#dc2626' : '#2563eb';
+            let visibleAnchors = 0;
+            block.points.forEach((point) => {
+                if (!inRange(point.source, block.sourceChr, sourceRange) || !inRange(point.target, block.targetChr, targetRange)) return;
+                visibleAnchors += 1;
+                const link = addSvg('line', {
+                    x1: sourceX((point.source.start + point.source.end) / 2),
+                    y1: sourceY + trackHeight + 6,
+                    x2: targetX((point.target.start + point.target.end) / 2),
+                    y2: targetY - 8,
+                    stroke: linkColor,
+                    'stroke-width': 1.4,
+                    'stroke-opacity': 0.78,
+                }, microSvg);
+                const title = addSvg('title', {}, link);
+                title.textContent = `${point.sourceGene} (${formatBp(point.source.start)}-${formatBp(point.source.end)}) to ${point.targetGene} (${formatBp(point.target.start)}-${formatBp(point.target.end)})`;
+            });
+
+            const footer = addSvg('text', { x: left, y: 406, 'font-size': 12, fill: '#64748b' }, microSvg);
+            footer.textContent = `${formatBp(visibleAnchors)} anchors visible. Scroll over a track to zoom; drag a track to pan.`;
+            microMessage.textContent = `Block #${block.index}: source span ${formatBp(sourceRange[1] - sourceRange[0])} bp; target span ${formatBp(targetRange[1] - targetRange[0])} bp.`;
+        }
+
+        function drawSynteny(data) {
+            clearSvg();
+            const visibleBlocks = applyFilters(data);
+            const ribbonOpacity = Math.max(0.05, Math.min(1, Number(ribbonOpacityInput.value) / 100 || 0.22));
+            const strokeWidth = Math.max(0.5, Number(strokeWidthInput.value) || 0.8);
+            const width = 1280;
+            const height = 860;
+            const marginX = 92;
+            const usableWidth = width - marginX * 2;
+            const topY = 156;
+            const bottomY = 664;
+            const barHeight = 18;
+            const sourceLayout = buildLayout(data.sourceChromosomes, data.chrLengths, marginX, usableWidth);
+            const targetLayout = buildLayout(data.targetChromosomes, data.chrLengths, marginX, usableWidth);
+
+            state.visibleBlocks = visibleBlocks;
+            updateBlockSelectors(visibleBlocks);
+            setStats(data, visibleBlocks);
+
+            addSvg('rect', { x: 0, y: 0, width, height, fill: '#ffffff' });
+
+            const ribbons = addSvg('g', {});
+            visibleBlocks.forEach((block) => {
+                const sourceBox = sourceLayout.get(block.sourceChr);
+                const targetBox = targetLayout.get(block.targetChr);
+                if (!sourceBox || !targetBox) return;
+
+                const sx1 = sourceBox.start + (block.sourceStart / sourceBox.length) * (sourceBox.end - sourceBox.start);
+                const sx2 = sourceBox.start + (block.sourceEnd / sourceBox.length) * (sourceBox.end - sourceBox.start);
+                const tx1 = targetBox.start + (block.targetStart / targetBox.length) * (targetBox.end - targetBox.start);
+                const tx2 = targetBox.start + (block.targetEnd / targetBox.length) * (targetBox.end - targetBox.start);
+                const path = [
+                    `M ${sx1} ${topY + barHeight}`,
+                    `L ${sx2} ${topY + barHeight}`,
+                    `C ${sx2} ${(topY + bottomY) / 2}, ${tx2} ${(topY + bottomY) / 2}, ${tx2} ${bottomY}`,
+                    `L ${tx1} ${bottomY}`,
+                    `C ${tx1} ${(topY + bottomY) / 2}, ${sx1} ${(topY + bottomY) / 2}, ${sx1} ${topY + barHeight}`,
+                    'Z',
+                ].join(' ');
+                const isSelected = block.id === state.selectedBlockId;
+                const isHovered = block.id === state.hoveredBlockId;
+                const baseFill = block.orientation === 'minus' ? '#dc2626' : '#2563eb';
+                const baseStroke = block.orientation === 'minus' ? '#b91c1c' : '#1d4ed8';
+                const ribbon = addSvg('path', {
+                    d: path,
+                    fill: baseFill,
+                    'fill-opacity': isSelected ? Math.min(0.7, ribbonOpacity + 0.28) : isHovered ? Math.min(0.55, ribbonOpacity + 0.18) : ribbonOpacity,
+                    stroke: isSelected ? '#0f172a' : isHovered ? '#f59e0b' : baseStroke,
+                    'stroke-opacity': isSelected ? '0.95' : '0.40',
+                    'stroke-width': isSelected ? String(strokeWidth + 1.2) : isHovered ? String(strokeWidth + 0.8) : String(strokeWidth),
+                    'data-block-id': block.id,
+                    style: 'cursor:pointer',
+                }, ribbons);
+                ribbon.addEventListener('mouseenter', () => {
+                    state.hoveredBlockId = block.id;
+                    updateSelectionPanels();
+                });
+                ribbon.addEventListener('mousemove', (event) => {
+                    state.hoveredBlockId = block.id;
+                    setTooltip(block, event.offsetX, event.offsetY);
+                });
+                ribbon.addEventListener('mouseleave', () => {
+                    state.hoveredBlockId = null;
+                    tooltip.classList.remove('visible');
+                    updateSelectionPanels();
+                    drawSynteny(data);
+                });
+                ribbon.addEventListener('click', () => {
+                    state.selectedBlockId = block.id;
+                    highlightSelect.value = block.id;
+                    drawSynteny(data);
+                });
+            });
+
+            const sourceGroup = addSvg('g', {});
+            data.sourceChromosomes.forEach((chr) => {
+                const box = sourceLayout.get(chr);
+                addSvg('rect', {
+                    x: box.start,
+                    y: topY,
+                    width: Math.max(1, box.end - box.start),
+                    height: barHeight,
+                    fill: '#0f172a',
+                    rx: 3,
+                }, sourceGroup);
+                addSvg('text', {
+                    x: (box.start + box.end) / 2,
+                    y: topY - 8,
+                    'text-anchor': 'middle',
+                    'font-size': '13',
+                    fill: '#334155',
+                }, sourceGroup);
+                Object.assign(sourceGroup.lastChild, { textContent: chrShort(chr) }).dataset.full = chrName(chr);
+            });
+
+            const targetGroup = addSvg('g', {});
+            data.targetChromosomes.forEach((chr) => {
+                const box = targetLayout.get(chr);
+                addSvg('rect', {
+                    x: box.start,
+                    y: bottomY,
+                    width: Math.max(1, box.end - box.start),
+                    height: barHeight,
+                    fill: '#0f172a',
+                    rx: 3,
+                }, targetGroup);
+                addSvg('text', {
+                    x: (box.start + box.end) / 2,
+                    y: bottomY + 36,
+                    'text-anchor': 'middle',
+                    'font-size': '13',
+                    fill: '#334155',
+                }, targetGroup);
+                Object.assign(targetGroup.lastChild, { textContent: chrShort(chr) }).dataset.full = chrName(chr);
+            });
+
+            // Short neighbouring chromosomes can have overlapping labels: move a colliding label to a second line
+            // (above the bar for the top genome, below it for the bottom genome). Labels that fit stay where they are.
+            // Bars too narrow to read (e.g. unplaced scaffolds) get no label; their name shows on hover instead.
+            const MIN_LABEL_BAR = 8;
+            const hideTinyLabels = (group) => {
+                const rects = group.querySelectorAll('rect');
+                [...group.querySelectorAll('text')].forEach((t, i) => {
+                    const r = rects[i];
+                    addSvg('title', {}, r).textContent = t.dataset.full || t.textContent;
+                    if (Number(r.getAttribute('width')) < MIN_LABEL_BAR) t.remove();
+                });
+            };
+            hideTinyLabels(sourceGroup);
+            hideTinyLabels(targetGroup);
+
+            const staggerLabels = (group, shift) => {
+                const rowEnd = [];
+                [...group.querySelectorAll('text')]
+                    .sort((a, b) => Number(a.getAttribute('x')) - Number(b.getAttribute('x')))
+                    .forEach((t) => {
+                        const x = Number(t.getAttribute('x'));
+                        const w = t.getComputedTextLength() || t.textContent.length * 7.5;
+                        let row = rowEnd.findIndex((end) => x - w / 2 >= end + 4);
+                        if (row === -1) row = rowEnd.length;
+                        if (row > 0) t.setAttribute('y', Number(t.getAttribute('y')) + shift * row);
+                        rowEnd[row] = x + w / 2;
+                    });
+            };
+            staggerLabels(sourceGroup, -15);
+            staggerLabels(targetGroup, 15);
+            [sourceGroup, targetGroup].forEach((g) => g.querySelectorAll('text').forEach((t) => {
+                if (t.dataset.full && t.dataset.full !== t.textContent) addSvg('title', {}, t).textContent = t.dataset.full;
+            }));
+
+            addSvg('text', {
+                x: marginX,
+                y: 70,
+                'font-size': '16',
+                'font-weight': '700',
+                fill: '#0f172a',
+            }).textContent = data.sourceAssembly;
+
+            addSvg('text', {
+                x: marginX,
+                y: 778,
+                'font-size': '16',
+                'font-weight': '700',
+                fill: '#0f172a',
+            }).textContent = data.targetAssembly;
+
+            renderBlockTable(visibleBlocks);
+            updateSelectionPanels();
+            const selected = visibleBlocks.find((block) => block.id === state.selectedBlockId) || visibleBlocks[0] || null;
+            if (!state.selectedBlockId && selected) {
+                state.selectedBlockId = selected.id;
+                highlightSelect.value = selected.id;
+                updateSelectionPanels();
+            }
+            drawMicroSynteny(data);
+            setMessage(`Showing ${formatNumber(visibleBlocks.length)} collinear blocks after filters.`);
+        }
+
+        function resetFilters() {
+            sourceSelect.value = 'all';
+            targetSelect.value = 'all';
+            orientationSelect.value = 'all';
+            minGenesInput.value = '20';
+            maxBlocksInput.value = '120';
+            ribbonOpacityInput.value = '22';
+            strokeWidthInput.value = '0.8';
+            state.hoveredBlockId = null;
+            state.selectedBlockId = '';
+            state.microBlockId = null;
+            state.microWindow = null;
+            highlightSelect.value = '';
+        }
+
+        async function refresh() {
+            setMessage('Loading comparison data...');
+            const data = await loadPair(pairSelect.value);
+            populateSelect(sourceSelect, data.sourceChromosomes, true);
+            populateSelect(targetSelect, data.targetChromosomes, true);
+            drawSynteny(data);
+        }
+
+        function exportSvg() {
+            const clone = svg.cloneNode(true);
+            clone.setAttribute('xmlns', SVG_NS);
+            const source = new XMLSerializer().serializeToString(clone);
+            const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${pairSelect.value}_synteny.svg`;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function bindEvents() {
+            pairSearchInput.addEventListener('input', () => populatePairSelect());
+            pairSelect.addEventListener('change', async () => {
+                state.hoveredBlockId = null;
+                state.selectedBlockId = '';
+                await refresh();
+            });
+            [sourceSelect, targetSelect, orientationSelect, minGenesInput, maxBlocksInput, ribbonOpacityInput, strokeWidthInput]
+                .forEach((el) => el.addEventListener('input', async () => drawSynteny(await loadPair(pairSelect.value))));
+            highlightSelect.addEventListener('change', async () => {
+                state.selectedBlockId = highlightSelect.value || '';
+                drawSynteny(await loadPair(pairSelect.value));
+            });
+            resetBtn.addEventListener('click', async () => {
+                resetFilters();
+                await refresh();
+            });
+            exportBtn.addEventListener('click', exportSvg);
+            blockTableBody.addEventListener('click', async (event) => {
+                const row = event.target.closest('tr[data-block-id]');
+                if (!row) return;
+                state.selectedBlockId = row.dataset.blockId;
+                highlightSelect.value = state.selectedBlockId;
+                drawSynteny(await loadPair(pairSelect.value));
+            });
+            microResetBtn.addEventListener('click', async () => {
+                state.microBlockId = null;
+                state.microWindow = null;
+                drawMicroSynteny(await loadPair(pairSelect.value));
+            });
+            microFlankInput.addEventListener('change', async () => {
+                state.microBlockId = null;
+                state.microWindow = null;
+                drawMicroSynteny(await loadPair(pairSelect.value));
+            });
+            microApplyBtn.addEventListener('click', async () => {
+                const data = await loadPair(pairSelect.value);
+                const block = selectedMicroBlock(data);
+                if (!block) return;
+                if (applyMicroRegion(data, block)) drawMicroSynteny(data);
+            });
+            microSvg.addEventListener('wheel', async (event) => {
+                event.preventDefault();
+                const data = await loadPair(pairSelect.value);
+                const block = selectedMicroBlock(data);
+                if (!block) return;
+                if (state.microBlockId !== block.id || !state.microWindow) resetMicroWindow(data, block);
+                const rect = microSvg.getBoundingClientRect();
+                const x = (event.clientX - rect.left) * 1280 / rect.width;
+                const y = (event.clientY - rect.top) * 440 / rect.height;
+                const track = y < 220 ? 'source' : 'target';
+                const chromosome = track === 'source' ? block.sourceChr : block.targetChr;
+                const chromosomeLength = data.chrLengths.get(chromosome);
+                const range = state.microWindow[track];
+                const focus = range[0] + ((Math.max(100, Math.min(1180, x)) - 100) / 1080) * (range[1] - range[0]);
+                const factor = event.deltaY > 0 ? 1.25 : 0.8;
+                const span = (range[1] - range[0]) * factor;
+                state.microWindow[track] = clampWindow([focus - (focus - range[0]) * factor, focus - (focus - range[0]) * factor + span], chromosomeLength);
+                drawMicroSynteny(data);
+            }, { passive: false });
+            microSvg.addEventListener('pointerdown', async (event) => {
+                const data = await loadPair(pairSelect.value);
+                const block = selectedMicroBlock(data);
+                if (!block) return;
+                if (state.microBlockId !== block.id || !state.microWindow) resetMicroWindow(data, block);
+                const rect = microSvg.getBoundingClientRect();
+                const y = (event.clientY - rect.top) * 440 / rect.height;
+                const track = y < 220 ? 'source' : 'target';
+                state.microDrag = { track, startX: event.clientX, range: [...state.microWindow[track]] };
+                microSvg.setPointerCapture(event.pointerId);
+            });
+            microSvg.addEventListener('pointermove', async (event) => {
+                if (!state.microDrag) return;
+                const data = await loadPair(pairSelect.value);
+                const block = selectedMicroBlock(data);
+                if (!block) return;
+                const rect = microSvg.getBoundingClientRect();
+                const drag = state.microDrag;
+                const chromosome = drag.track === 'source' ? block.sourceChr : block.targetChr;
+                const chromosomeLength = data.chrLengths.get(chromosome);
+                const shift = ((event.clientX - drag.startX) / rect.width) * 1280 / 1080 * (drag.range[1] - drag.range[0]);
+                state.microWindow[drag.track] = clampWindow([drag.range[0] - shift, drag.range[1] - shift], chromosomeLength);
+                drawMicroSynteny(data);
+            });
+            const stopMicroDrag = () => { state.microDrag = null; };
+            microSvg.addEventListener('pointerup', stopMicroDrag);
+            microSvg.addEventListener('pointercancel', stopMicroDrag);
+        }
+
+        async function init() {
+            await loadPairs();
+            populatePairSelect();
+            bindEvents();
+            await refresh();
+        }
+
+        init().catch((error) => {
+            console.error(error);
+            setMessage(`Failed to load synteny data: ${error.message}`);
+        });
+    </script>
+</body>
+</html>

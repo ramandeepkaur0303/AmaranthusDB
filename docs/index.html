@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AmaranthusDB: a page-by-page tour</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Source+Serif+4:wght@600&amp;display=swap" rel="stylesheet">
+<style>
+  :root { --green: #166f45; --dark: #0a1f14; --text: #1f2937; --grey: #4b5563; --rule: #e5e7eb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 17px; line-height: 1.6; color: var(--text); background: #fff; }
+  header { background: var(--dark); color: #fff; padding: 2.2rem 0 2rem; }
+  header .wrap, main, footer .wrap { max-width: 1040px; margin: 0 auto; padding-left: 1.25rem; padding-right: 1.25rem; }
+  h1, h2 { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; }
+  h1 { margin: 0 0 .4rem; font-size: 2.1rem; }
+  header p { margin: .2rem 0; color: #d1e7da; }
+  header a { color: #fff; }
+  main { padding: 1.5rem 1.25rem 3rem; }
+  h2 { font-size: 1.6rem; margin: 2.8rem 0 .6rem; padding-bottom: .3rem; border-bottom: 2px solid var(--green); }
+  h3 { font-size: 1.2rem; margin: 0 0 .2rem; }
+  .num { color: var(--green); font-variant-numeric: tabular-nums; margin-right: .3rem; }
+  section { padding: 1.6rem 0 1.8rem; border-bottom: 1px solid var(--rule); }
+  section p { margin: .4rem 0 .9rem; max-width: 78ch; }
+  p.path { margin: 0 0 .5rem; }
+  code { font-size: .88em; color: var(--grey); background: #f3f4f6; padding: .1em .35em; border-radius: 3px; }
+  img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+  a { color: var(--green); }
+  ol.toc { columns: 3; column-gap: 2rem; padding-left: 1.4rem; margin: .5rem 0; }
+  ol.toc li { break-inside: avoid; }
+  ol.steps li { margin-bottom: .5rem; max-width: 78ch; }
+  ul.notes li { margin-bottom: .4rem; max-width: 78ch; }
+  footer { border-top: 1px solid var(--rule); padding: 1.5rem 0 2.5rem; color: var(--grey); font-size: .92rem; }
+  @media (max-width: 760px) { ol.toc { columns: 1; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>AmaranthusDB</h1>
+    <p>A comparative genomics database for <i>Amaranthus</i>, built with Django, JBrowse 2 and BLAST+.</p>
+    <p>Ramandeep Kaur, Ankush Sharma, Patrick J. Tranel</p>
+    <p>Tranel Lab, University of Illinois Urbana-Champaign; Plant Genome Mapping Laboratory, University of Georgia</p>
+    <p>Contact: <a href="mailto:kaur23@illinois.edu">kaur23@illinois.edu</a></p>
+  </div>
+</header>
+<main>
+
+<p>AmaranthusDB brings together published genome assemblies, gene annotations, RNA-seq expression studies and QTL records for 12 <i>Amaranthus</i> species (43 assemblies, 458,396 annotated genes), with tools to search, compare and download them. This page shows each page of the database with a screenshot and a short description. The screenshots were taken from a local copy of the site in December 2026.</p>
+
+<h2 id="data">About the data</h2>
+<ul class="notes">
+  <li>Published genome assemblies, annotations, expression tables and QTL records were downloaded from their original sources, checked against the published checksums, and loaded as published. Gene IDs are the published IDs.</li>
+  <li>Expression values are the authors' published count tables and were not reprocessed.</li>
+  <li>QTL and GWAS records come from AmaranthQTLdb, and each is shown on the reference genome used by its own study.</li>
+  <li>The <i>A. acanthochiton</i>, <i>A. arenicola</i>, <i>A. floridanus</i> and <i>A. spinosus</i> assemblies are from Raiyemo et al. (2026, bioRxiv preprint) and have not yet been publicly released.</li>
+  <li>Gene families and orthologs (OrthoFinder 3.2), collinear blocks (DIAMOND blastp and MCScanX) and co-expression correlations are computed by AmaranthusDB.</li>
+  <li>The population diversity pages are in development.</li>
+</ul>
+
+<h2 id="contents">Pages</h2>
+<ol class="toc">
+<li><a href="#p01">Home</a></li>
+<li><a href="#p02">Species browser</a></li>
+<li><a href="#p03">Species page (<i>A. palmeri</i>)</a></li>
+<li><a href="#p04">Gene search</a></li>
+<li><a href="#p05">Gene page</a></li>
+<li><a href="#p06">BLAST</a></li>
+<li><a href="#p07">JBrowse genome browser</a></li>
+<li><a href="#p08">Sequence fetch</a></li>
+<li><a href="#p09">Gene ID converter</a></li>
+<li><a href="#p10">Dot plot</a></li>
+<li><a href="#p11">Synteny plotter</a></li>
+<li><a href="#p12">Pangenome</a></li>
+<li><a href="#p13">Pangenome family</a></li>
+<li><a href="#p14">Expression atlas</a></li>
+<li><a href="#p15">Expression heatmap</a></li>
+<li><a href="#p16">Co-expression</a></li>
+<li><a href="#p17">Pathway search</a></li>
+<li><a href="#p18">QTL browser</a></li>
+<li><a href="#p19">QTL record</a></li>
+<li><a href="#p20">Linkage maps</a></li>
+<li><a href="#p21">Germplasm</a></li>
+<li><a href="#p22">Population diversity (in development)</a></li>
+<li><a href="#p23">Downloads</a></li>
+<li><a href="#p24">Help</a></li>
+</ol>
+<p>Other pages: <a href="#p25">Assembly page</a>, <a href="#p26">Species profile</a>, <a href="#p27">Statistics</a>, <a href="#p28">Population genome browser (in development)</a>, <a href="#p29">Germplasm accession</a>, <a href="#p30">About</a>, <a href="#p31">News</a>, <a href="#p32">Contact</a>, <a href="#p33">Contribute</a>. The example <a href="#example">follows the ALS gene</a> through several of them.</p>
+
+<h2 id="tour">Page tour</h2>
+
+<section id="p01">
+  <h3><span class="num">01</span> Home</h3>
+  <p class="path"><code>/</code></p>
+  <p>The home page summarises the database: 12 species, 43 genome assemblies and 458,396 annotated genes. The search box accepts gene IDs, gene names, words from gene descriptions and functional terms such as GO or InterPro IDs. Below it are links to every tool and a table of the species with their assembly counts.</p>
+  <a href="images/01_home.jpg"><img src="images/01_home.jpg" width="1600" height="1500" loading="lazy" alt="Screenshot of the AmaranthusDB Home page"></a>
+</section>
+<section id="p02">
+  <h3><span class="num">02</span> Species browser</h3>
+  <p class="path"><code>/genome/species/</code></p>
+  <p>Lists the 12 <i>Amaranthus</i> species in the database with common name, chromosome number, ploidy and number of assemblies. Click a species to open its page.</p>
+  <a href="images/02_species_browser.jpg"><img src="images/02_species_browser.jpg" width="1600" height="1095" loading="lazy" alt="Screenshot of the AmaranthusDB Species browser page"></a>
+</section>
+<section id="p03">
+  <h3><span class="num">03</span> Species page (<i>A. palmeri</i>)</h3>
+  <p class="path"><code>/genome/species/4/</code></p>
+  <p>Each species page gives a short summary (native range, importance, genome features and taxonomy) and lists its assemblies grouped by project. For each assembly it shows the accession, assembly level, submission year and submitter, with a link to the source record. A link opens the longer species profile (page 26).</p>
+  <a href="images/03_species_page_palmeri.jpg"><img src="images/03_species_page_palmeri.jpg" width="1600" height="1500" loading="lazy" alt="Screenshot of the AmaranthusDB Species page (A. palmeri) page"></a>
+</section>
+<section id="p04">
+  <h3><span class="num">04</span> Gene search</h3>
+  <p class="path"><code>/genome/genes/?q=acetolactate+synthase</code></p>
+  <p>Searches gene IDs, gene names, description words and functional terms (GO ID or name, InterPro or PANTHER ID, protein name). Results can be narrowed by species, assembly, gene type and chromosome, and each row links to the gene page. The screenshot shows the 72 genes returned for "acetolactate synthase".</p>
+  <a href="images/04_gene_search.jpg"><img src="images/04_gene_search.jpg" width="1600" height="1300" loading="lazy" alt="Screenshot of the AmaranthusDB Gene search page"></a>
+</section>
+<section id="p05">
+  <h3><span class="num">05</span> Gene page</h3>
+  <p class="path"><code>/genome/gene/AmaPaChr09Ag154910/</code></p>
+  <p>Each gene has its own page with a region viewer showing neighbouring genes, its location and identifiers, functional annotation, and transcript structure. Further down are the neighbouring genes within 50 kb, expression in published RNA-seq studies (of the gene itself or of its OrthoFinder orthologs in other species), and genomic, CDS, protein and flanking sequences to copy or download. The screenshot shows the <i>A. palmeri</i> ALS gene AmaPaChr09Ag154910.</p>
+  <a href="images/05_gene_page.jpg"><img src="images/05_gene_page.jpg" width="1600" height="1700" loading="lazy" alt="Screenshot of the AmaranthusDB Gene page page"></a>
+</section>
+<section id="p06">
+  <h3><span class="num">06</span> BLAST</h3>
+  <p class="path"><code>/genome/blast/</code></p>
+  <p>Runs NCBI BLAST+ (blastn, blastp, blastx, tblastn or tblastx) against the genomes or proteins of one species or of all assemblies. Sequences can be pasted or uploaded as FASTA. Results list each hit with score, E-value, identity and the alignment. The screenshot shows a blastp search of the <i>A. palmeri</i> ALS protein against <i>A. tuberculatus</i>; the top hit is AmaTu_Chr08Ag170700.</p>
+  <a href="images/06_blast.jpg"><img src="images/06_blast.jpg" width="1600" height="1300" loading="lazy" alt="Screenshot of the AmaranthusDB BLAST page"></a>
+</section>
+<section id="p07">
+  <h3><span class="num">07</span> JBrowse genome browser</h3>
+  <p class="path"><code>/genome/jbrowse/</code></p>
+  <p>Opens any assembly in JBrowse 2 with its gene models. Users can type a location or gene ID, scroll and zoom, turn tracks on and off, and click a gene for its details. The screenshot shows the <i>A. palmeri</i> hap1 assembly around the ALS gene on Chr09A.</p>
+  <a href="images/07_jbrowse.jpg"><img src="images/07_jbrowse.jpg" width="1600" height="700" loading="lazy" alt="Screenshot of the AmaranthusDB JBrowse genome browser page"></a>
+</section>
+<section id="p08">
+  <h3><span class="num">08</span> Sequence fetch</h3>
+  <p class="path"><code>/genome/sequence-fetch/</code></p>
+  <p>Extracts sequences from the assembly FASTA files, either by region (assembly, chromosome, start and end) or from a list of gene IDs as genomic span, CDS or protein. The output is FASTA, ready to copy or download. The screenshot shows the proteins of ALS and its <i>A. tuberculatus</i> ortholog.</p>
+  <a href="images/08_sequence_fetch.jpg"><img src="images/08_sequence_fetch.jpg" width="1600" height="1200" loading="lazy" alt="Screenshot of the AmaranthusDB Sequence fetch page"></a>
+</section>
+<section id="p09">
+  <h3><span class="num">09</span> Gene ID converter</h3>
+  <p class="path"><code>/genome/gene-id-converter/</code></p>
+  <p>Converts a list of gene IDs from one assembly to another using the OrthoFinder orthologs. Each result gives the matching gene and the relationship (1:1, one to many, many to many), or states that there is no mapping. The screenshot converts three <i>A. palmeri</i> hap1 genes, ALS among them, to <i>A. tuberculatus</i> hap1.</p>
+  <a href="images/09_gene_id_converter.jpg"><img src="images/09_gene_id_converter.jpg" width="1600" height="1200" loading="lazy" alt="Screenshot of the AmaranthusDB Gene ID converter page"></a>
+</section>
+<section id="p10">
+  <h3><span class="num">10</span> Dot plot</h3>
+  <p class="path"><code>/genome/dotplot/</code></p>
+  <p>Draws a whole-genome dot plot for a pair of annotated assemblies (136 pairs are available). Each point is a collinear gene pair from MCScanX, run on DIAMOND blastp comparisons; green points are in the same orientation and red points are inverted. Chromosomes, orientation and minimum block size can be filtered, and the plot exported as PNG. The screenshot compares <i>A. palmeri</i> hap1 with <i>A. tuberculatus</i> hap1.</p>
+  <a href="images/10_dotplot.jpg"><img src="images/10_dotplot.jpg" width="1600" height="1700" loading="lazy" alt="Screenshot of the AmaranthusDB Dot plot page"></a>
+</section>
+<section id="p11">
+  <h3><span class="num">11</span> Synteny plotter</h3>
+  <p class="path"><code>/genome/synteny/</code></p>
+  <p>Shows the same comparisons as ribbons between the chromosomes of two assemblies: blue ribbons are blocks in the same orientation and red ribbons are inverted. Hovering a ribbon gives its coordinates and size, a block can be highlighted, and the view exported as SVG. The screenshot shows <i>A. palmeri</i> Chr09A against <i>A. tuberculatus</i> hap1, with the 1,079-gene-pair block that contains ALS highlighted.</p>
+  <a href="images/11_synteny_plotter.jpg"><img src="images/11_synteny_plotter.jpg" width="1600" height="1700" loading="lazy" alt="Screenshot of the AmaranthusDB Synteny plotter page"></a>
+</section>
+<section id="p12">
+  <h3><span class="num">12</span> Pangenome</h3>
+  <p class="path"><code>/genome/pangenome/</code></p>
+  <p>Summarises 35,957 gene families (OrthoFinder orthogroups) from 17 annotated assemblies of 11 species. Families are classed as core, soft-core, shell or private, counting genomes either by species or by assembly. Charts show how widely families are shared and how the pan- and core-genome change as genomes are added, and a searchable list opens each family.</p>
+  <a href="images/12_pangenome.jpg"><img src="images/12_pangenome.jpg" width="1600" height="1600" loading="lazy" alt="Screenshot of the AmaranthusDB Pangenome page"></a>
+</section>
+<section id="p13">
+  <h3><span class="num">13</span> Pangenome family</h3>
+  <p class="path"><code>/genome/pangenome/family/OG0012639/</code></p>
+  <p>Shows one gene family: a gene tree with duplications marked, copy number per assembly, gene structures, and the member genes of each assembly. The screenshot shows OG0012639, the ALS family, which has one gene in each of the 17 annotated assemblies.</p>
+  <a href="images/13_pangenome_family.jpg"><img src="images/13_pangenome_family.jpg" width="1600" height="1500" loading="lazy" alt="Screenshot of the AmaranthusDB Pangenome family page"></a>
+</section>
+<section id="p14">
+  <h3><span class="num">14</span> Expression atlas</h3>
+  <p class="path"><code>/genome/expression/</code></p>
+  <p>Lists the published RNA-seq studies, one card per dataset: 5 datasets with 143 samples from <i>A. palmeri</i>, <i>A. hypochondriacus</i> and <i>A. hybridus</i>. Values are the authors' published count tables and were not reprocessed. Study gene IDs from older annotations are linked to the current assemblies by reciprocal best protein matches.</p>
+  <a href="images/14_expression_atlas.jpg"><img src="images/14_expression_atlas.jpg" width="1600" height="1400" loading="lazy" alt="Screenshot of the AmaranthusDB Expression atlas page"></a>
+</section>
+<section id="p15">
+  <h3><span class="num">15</span> Expression heatmap</h3>
+  <p class="path"><code>/genome/expression/?dataset=GSE326567&amp;q=AmaPaChr09Ag154910</code></p>
+  <p>Inside a study, genes are shown as a heatmap by condition or by sample, with colours scaled within each gene or on an absolute scale. Genes can be searched and sorted, and clicking one opens its profile with every sample. Other tabs give the experiment design, the study details and the original tables. The screenshot shows ALS in GSE326567, a herbicide-response study of resistant and susceptible <i>A. palmeri</i>.</p>
+  <a href="images/15_expression_heatmap.jpg"><img src="images/15_expression_heatmap.jpg" width="1600" height="1500" loading="lazy" alt="Screenshot of the AmaranthusDB Expression heatmap page"></a>
+</section>
+<section id="p16">
+  <h3><span class="num">16</span> Co-expression</h3>
+  <p class="path"><code>/genome/coexpression/?dataset=GSE326567&amp;q=AmaPaChr09Ag154910</code></p>
+  <p>For a query gene and a study with enough samples, lists the genes whose expression rises and falls with it, ranked by Pearson correlation with p-values, and draws them as a heatmap. The correlations are computed by AmaranthusDB from the published values. The screenshot shows the top genes for ALS in GSE326567.</p>
+  <a href="images/16_coexpression.jpg"><img src="images/16_coexpression.jpg" width="1600" height="1500" loading="lazy" alt="Screenshot of the AmaranthusDB Co-expression page"></a>
+</section>
+<section id="p17">
+  <h3><span class="num">17</span> Pathway search</h3>
+  <p class="path"><code>/genome/pathways/?q=branched-chain+amino+acid&amp;species=4</code></p>
+  <p>Finds genes by KEGG or GO term, InterPro or PANTHER family, or protein name, optionally within one species. Each result shows the annotation that matched and the gene description. The screenshot shows the <i>A. palmeri</i> genes found for "branched-chain amino acid".</p>
+  <a href="images/17_pathway_search.jpg"><img src="images/17_pathway_search.jpg" width="1600" height="1300" loading="lazy" alt="Screenshot of the AmaranthusDB Pathway search page"></a>
+</section>
+<section id="p18">
+  <h3><span class="num">18</span> QTL browser</h3>
+  <p class="path"><code>/genome/qtl/browse/?species=4</code></p>
+  <p>Holds 342 curated loci from AmaranthQTLdb (23 publications): mapped QTL, GWAS associations, bulk-segregant, sex-linked, Mendelian and resistance-gene loci. Records can be filtered by species, assembly, trait category and record type and exported as CSV or BED; the published karyotype and Circos maps are shown alongside. Each record is placed on the reference genome used by its own study. The screenshot lists the 16 <i>A. palmeri</i> records.</p>
+  <a href="images/18_qtl_browser.jpg"><img src="images/18_qtl_browser.jpg" width="1600" height="1400" loading="lazy" alt="Screenshot of the AmaranthusDB QTL browser page"></a>
+</section>
+<section id="p19">
+  <h3><span class="num">19</span> QTL record</h3>
+  <p class="path"><code>/genome/qtl/72/</code></p>
+  <p>Shows one locus with its interval, LOD score and variance explained, the study population and method, the reference genome, and the source publication with the table the record was taken from. The screenshot shows an HPPD-inhibitor (tembotrione) resistance QTL in <i>A. palmeri</i> (Rigon et al. 2025).</p>
+  <a href="images/19_qtl_record.jpg"><img src="images/19_qtl_record.jpg" width="1600" height="1215" loading="lazy" alt="Screenshot of the AmaranthusDB QTL record page"></a>
+</section>
+<section id="p20">
+  <h3><span class="num">20</span> Linkage maps</h3>
+  <p class="path"><code>/genome/qtl/linkage-maps/</code></p>
+  <p>Draws published linkage maps from AmaranthQTLdb, with the length of each linkage group in cM and its marker density. Clicking a group shows its details. The screenshot shows the <i>A. tuberculatus</i> F2 map of Werle et al. (2025): 188 plants, 1,612 SNP markers, 16 linkage groups.</p>
+  <a href="images/20_linkage_maps.jpg"><img src="images/20_linkage_maps.jpg" width="1600" height="1305" loading="lazy" alt="Screenshot of the AmaranthusDB Linkage maps page"></a>
+</section>
+<section id="p21">
+  <h3><span class="num">21</span> Germplasm</h3>
+  <p class="path"><code>/genome/passport/</code></p>
+  <p>Lists passport records for 51 accessions from 15 countries, drawn from USDA-GRIN, NBPGR and published diversity studies. Accessions can be searched and filtered by species, country and type, and each opens its own record (page 29).</p>
+  <a href="images/21_germplasm.jpg"><img src="images/21_germplasm.jpg" width="1600" height="1300" loading="lazy" alt="Screenshot of the AmaranthusDB Germplasm page"></a>
+</section>
+<section id="p22">
+  <h3><span class="num">22</span> Population diversity (in development)</h3>
+  <p class="path"><code>/genome/variation/</code></p>
+  <p>This page is in development. It plots published population-genetic statistics (nucleotide diversity, Tajima's D, Watterson's theta, FST and selection sweeps) for <i>A. caudatus</i>, <i>A. cruentus</i>, <i>A. hypochondriacus</i>, <i>A. hybridus</i> and <i>A. quitensis</i> over a chosen region. Coordinates are on the <i>A. hypochondriacus</i> v2.0 reference, as published, and are not mapped to the other assemblies.</p>
+  <a href="images/22_population_diversity.jpg"><img src="images/22_population_diversity.jpg" width="1600" height="1300" loading="lazy" alt="Screenshot of the AmaranthusDB Population diversity (in development) page"></a>
+</section>
+<section id="p23">
+  <h3><span class="num">23</span> Downloads</h3>
+  <p class="path"><code>/genome/downloads/</code></p>
+  <p>A file browser organised by species and assembly, listing genome FASTA, gene model (GFF3), protein and CDS files with links to each source record. Files can be downloaded one at a time or collected in the download cart. The screenshot shows the <i>A. palmeri</i> assemblies.</p>
+  <a href="images/23_downloads.jpg"><img src="images/23_downloads.jpg" width="1600" height="1300" loading="lazy" alt="Screenshot of the AmaranthusDB Downloads page"></a>
+</section>
+<section id="p24">
+  <h3><span class="num">24</span> Help</h3>
+  <p class="path"><code>/help/</code></p>
+  <p>Explains each page: what it shows, how to search it and how to read the results. Each section ends with a short note on where the data behind the page come from and how any derived results were computed.</p>
+  <a href="images/24_help.jpg"><img src="images/24_help.jpg" width="1600" height="1300" loading="lazy" alt="Screenshot of the AmaranthusDB Help page"></a>
+</section>
+
+<h2 id="other">Other pages</h2>
+<p>These pages are reached from the pages above or from the site menus. Account pages (login, sign-up, password reset, profile), the download cart, the admin dashboard and the Django admin are not shown. An account is optional; every page and download works without one.</p>
+
+<section id="p25">
+  <h3><span class="num">25</span> Assembly page</h3>
+  <p class="path"><code>/genome/assembly/45/</code></p>
+  <p>Shows one assembly: size, GC content, chromosome and gene counts, source and release details, links to its files and source record, and a table of chromosomes or scaffolds with length, GC and gene number. The screenshot shows the <i>A. palmeri</i> hap1 assembly (GCA_051800445.1).</p>
+  <a href="images/25_assembly_page.jpg"><img src="images/25_assembly_page.jpg" width="1600" height="1300" loading="lazy" alt="Screenshot of the AmaranthusDB Assembly page page"></a>
+</section>
+<section id="p26">
+  <h3><span class="num">26</span> Species profile</h3>
+  <p class="path"><code>/genome/species/4/wiki/</code></p>
+  <p>A longer profile of each species: classification, ploidy and chromosome number, native range, economic importance and genome features, with links to NCBI, Wikipedia and Google Scholar.</p>
+  <a href="images/26_species_wiki.jpg"><img src="images/26_species_wiki.jpg" width="1600" height="1300" loading="lazy" alt="Screenshot of the AmaranthusDB Species profile page"></a>
+</section>
+<section id="p27">
+  <h3><span class="num">27</span> Statistics</h3>
+  <p class="path"><code>/genome/statistics/</code></p>
+  <p>Totals for the database and a per-species table of assemblies and annotated genes.</p>
+  <a href="images/27_statistics.jpg"><img src="images/27_statistics.jpg" width="1600" height="1200" loading="lazy" alt="Screenshot of the AmaranthusDB Statistics page"></a>
+</section>
+<section id="p28">
+  <h3><span class="num">28</span> Population genome browser (in development)</h3>
+  <p class="path"><code>/genome/variation/popamaranth/</code></p>
+  <p>This page is in development. It opens the published population VCF, diversity, FST and selection-sweep tracks in JBrowse 2 on the <i>A. hypochondriacus</i> v2.0 reference.</p>
+  <a href="images/28_popamaranth_browser.jpg"><img src="images/28_popamaranth_browser.jpg" width="1600" height="830" loading="lazy" alt="Screenshot of the AmaranthusDB Population genome browser (in development) page"></a>
+</section>
+<section id="p29">
+  <h3><span class="num">29</span> Germplasm accession</h3>
+  <p class="path"><code>/genome/germplasm/1/</code></p>
+  <p>The full record of one accession: passport data, grain and plant traits, available molecular data and references.</p>
+  <a href="images/29_germplasm_accession.jpg"><img src="images/29_germplasm_accession.jpg" width="1600" height="1300" loading="lazy" alt="Screenshot of the AmaranthusDB Germplasm accession page"></a>
+</section>
+<section id="p30">
+  <h3><span class="num">30</span> About</h3>
+  <p class="path"><code>/about/</code></p>
+  <p>Describes the database, the species covered and how to cite it.</p>
+  <a href="images/30_about.jpg"><img src="images/30_about.jpg" width="1600" height="1300" loading="lazy" alt="Screenshot of the AmaranthusDB About page"></a>
+</section>
+<section id="p31">
+  <h3><span class="num">31</span> News</h3>
+  <p class="path"><code>/news/</code></p>
+  <p>Lists additions to the database, newest first.</p>
+  <a href="images/31_news.jpg"><img src="images/31_news.jpg" width="1600" height="1200" loading="lazy" alt="Screenshot of the AmaranthusDB News page"></a>
+</section>
+<section id="p32">
+  <h3><span class="num">32</span> Contact</h3>
+  <p class="path"><code>/contact/</code></p>
+  <p>Contact details for the principal investigator and the database developer, and what to provide when submitting data.</p>
+  <a href="images/32_contact.jpg"><img src="images/32_contact.jpg" width="1600" height="1293" loading="lazy" alt="Screenshot of the AmaranthusDB Contact page"></a>
+</section>
+<section id="p33">
+  <h3><span class="num">33</span> Contribute</h3>
+  <p class="path"><code>/contribute/</code></p>
+  <p>Describes the files and information needed to submit a genome assembly or an expression dataset.</p>
+  <a href="images/33_contribute.jpg"><img src="images/33_contribute.jpg" width="1600" height="1000" loading="lazy" alt="Screenshot of the AmaranthusDB Contribute page"></a>
+</section>
+
+<h2 id="example">Example: acetolactate synthase (ALS)</h2>
+<p>ALS is the target site of ALS-inhibiting herbicides. This example follows the <i>A. palmeri</i> ALS gene through the database.</p>
+<ol class="steps">
+  <li><a href="#p04">Gene search</a> for "acetolactate synthase" returns 72 genes across the annotated assemblies. One of them is AmaPaChr09Ag154910 on chromosome Chr09A of the <i>A. palmeri</i> hap1 assembly, annotated as acetolactate synthase 1, chloroplastic-like; its <a href="#p05">gene page</a> shows its structure, annotation and sequences.</li>
+  <li>The <a href="#p09">Gene ID converter</a> maps it to the waterhemp (<i>A. tuberculatus</i> hap1) gene AmaTu_Chr08Ag170700 as a 1:1 OrthoFinder ortholog, and a <a href="#p06">blastp search</a> of the ALS protein against <i>A. tuberculatus</i> gives the same gene as the top hit.</li>
+  <li>Both genes belong to gene family <a href="#p13">OG0012639</a>, which has exactly one gene in each of the 17 annotated assemblies (a core family).</li>
+  <li>In the <a href="#p11">synteny plotter</a> for <i>A. palmeri</i> hap1 against <i>A. tuberculatus</i> hap1, the two genes lie in a collinear block of 1,079 gene pairs between Chr09A and Chr08A, in the same orientation.</li>
+  <li>In the <a href="#p15">Expression Atlas</a>, study GSE326567 shows ALS expression in herbicide-resistant and susceptible <i>A. palmeri</i> after several herbicide treatments, and the <a href="#p16">co-expression</a> page lists the genes whose expression follows it most closely in that study.</li>
+</ol>
+
+</main>
+<footer>
+  <div class="wrap">
+    <p>Code: MIT License. Screenshots: copyright Ramandeep Kaur, Ankush Sharma and Patrick J. Tranel. The data shown remain under the terms of their original publications.</p>
+  </div>
+</footer>
+</body>
+</html>

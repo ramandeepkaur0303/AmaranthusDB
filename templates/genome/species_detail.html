@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}{{ species.name }} - AmaranthusDB{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    <div class="text-xs text-gray-500 mb-4">
+        <a href="/" class="hover:text-green-700">Home</a> &raquo;
+        <a href="{% url 'genome:species_list' %}" class="hover:text-green-700">Species</a> &raquo;
+        <em>{{ species.name }}</em>
+    </div>
+
+    <!-- Species info -->
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-6">
+        <div class="lg:col-span-3 border border-gray-200 rounded bg-white">
+            <div class="bg-green-800 text-white px-4 py-2">
+                <h1 class="text-sm font-semibold"><em>{{ species.name }}</em>{% if species.common_name %} &mdash; {{ species.common_name }}{% endif %}</h1>
+            </div>
+            <div class="p-4">
+                {% if species.description %}
+                <p class="text-xs text-gray-600 mb-4">{{ species.description }}</p>
+                {% endif %}
+                {% if species.wiki_content %}
+                <a href="{% url 'genome:species_wiki' species.pk %}" class="inline-flex items-center text-xs text-brand-600 hover:text-brand-500 font-medium">
+                    <i class="fa-solid fa-book-open mr-1"></i> Read full species wiki page &raquo;
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="border border-gray-200 rounded bg-white">
+            <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+                <h2 class="text-xs font-semibold text-gray-700">Taxonomy</h2>
+            </div>
+            <table class="w-full text-xs">
+                <tbody>
+                    <tr class="border-b border-gray-100"><td class="px-4 py-1.5 text-gray-500">Family</td><td class="px-4 py-1.5 font-medium">{{ species.family }}</td></tr>
+                    <tr class="border-b border-gray-100"><td class="px-4 py-1.5 text-gray-500">Order</td><td class="px-4 py-1.5 font-medium">{{ species.order }}</td></tr>
+                    <tr class="border-b border-gray-100"><td class="px-4 py-1.5 text-gray-500">Clade</td><td class="px-4 py-1.5 font-medium">{{ species.clade }}</td></tr>
+                    {% if species.taxonomy_id %}<tr class="border-b border-gray-100"><td class="px-4 py-1.5 text-gray-500">NCBI TaxID</td><td class="px-4 py-1.5 font-medium">{{ species.taxonomy_id }}</td></tr>{% endif %}
+                    {% if species.ploidy %}<tr class="border-b border-gray-100"><td class="px-4 py-1.5 text-gray-500">Ploidy</td><td class="px-4 py-1.5 font-medium">{{ species.ploidy }}</td></tr>{% endif %}
+                    {% if species.chromosome_number %}<tr><td class="px-4 py-1.5 text-gray-500">Chromosomes</td><td class="px-4 py-1.5 font-medium">2n = {{ species.chromosome_number }}</td></tr>{% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div class="border border-gray-200 rounded bg-white">
+            <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+                <h2 class="text-xs font-semibold text-gray-700">Native Range</h2>
+            </div>
+            <div class="p-4 text-xs text-gray-600">
+                {{ species.native_range|default:"Not curated yet." }}
+            </div>
+        </div>
+        <div class="border border-gray-200 rounded bg-white">
+            <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+                <h2 class="text-xs font-semibold text-gray-700">Importance</h2>
+            </div>
+            <div class="p-4 text-xs text-gray-600">
+                {{ species.economic_importance|default:"Not curated yet." }}
+            </div>
+        </div>
+        <div class="border border-gray-200 rounded bg-white">
+            <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+                <h2 class="text-xs font-semibold text-gray-700">Genome Highlights</h2>
+            </div>
+            <div class="p-4 text-xs text-gray-600">
+                {{ species.genome_highlights|default:"Not curated yet." }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Assembly submissions -->
+    <section>
+        <h2 class="text-sm font-semibold text-gray-800 mb-3">Assemblies</h2>
+    {% for group in assembly_groups %}
+    <div class="border border-gray-200 rounded bg-white mb-4 overflow-hidden">
+        {% if group.title %}
+        <div class="bg-gray-50 border-b border-gray-200 px-4 py-2">
+            <h3 class="text-sm font-semibold text-gray-800">{{ group.title }}</h3>
+        </div>
+        {% endif %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+                <thead class="bg-white text-gray-500 border-b border-gray-100">
+                    <tr>
+                        <th class="px-4 py-2 font-medium">Assembly</th>
+                        <th class="px-4 py-2 font-medium">Accession / archive</th>
+                        <th class="px-4 py-2 font-medium">Level</th>
+                        <th class="px-4 py-2 font-medium">Submitted</th>
+                        <th class="px-4 py-2 font-medium">Submitted by</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    {% for assembly in group.assemblies %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-2.5 font-medium"><a href="{% url 'genome:assembly_detail' assembly.pk %}" class="text-green-800 hover:underline">{{ assembly.full_display_name }}</a>{% if assembly.is_reference %}<span class="ml-1 text-[10px] bg-green-100 text-green-800 px-1 py-0.5 rounded">Reference</span>{% endif %}</td>
+                        <td class="px-4 py-2.5">
+                            <span class="font-mono text-gray-700">{{ assembly.assembly_accession|default:"Not assigned" }}</span>
+                            {% for source_link in assembly.source_links %}
+                            <a href="{{ source_link.url }}" target="_blank" rel="noopener" class="ml-1 text-blue-600 hover:underline">{{ source_link.label }}</a>{% if not forloop.last %}<span class="text-gray-400"> / </span>{% endif %}
+                            {% endfor %}
+                        </td>
+                        <td class="px-4 py-2.5 text-gray-600">{{ assembly.get_assembly_level_display }}</td>
+                        <td class="px-4 py-2.5 text-gray-600">{% if assembly.release_date %}{{ assembly.release_date|date:"Y" }}{% else %}&mdash;{% endif %}</td>
+                        <td class="px-4 py-2.5 text-gray-600">{{ assembly.submitter|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% empty %}
+    <div class="border border-gray-200 rounded bg-white px-4 py-8 text-center text-gray-400 text-xs">No genome assemblies available.</div>
+    {% endfor %}
+    </section>
+</div>
+{% endblock %}
