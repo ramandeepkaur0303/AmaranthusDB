@@ -8,14 +8,11 @@ Authors: Ramandeep Kaur, Ankush Sharma, Patrick J. Tranel
 Tranel Lab, Department of Crop Sciences, University of Illinois Urbana-Champaign; Plant Genome Mapping Laboratory, University of Georgia
 Contact: kaur23@illinois.edu
 
-Presented at NCWSS 2026.
-
 ## Data
 
 - Published genome assemblies, annotations, expression tables and QTL records were downloaded from their original sources, checked against the published checksums, and loaded as published. Gene IDs are the published IDs; where both haplotypes of an assembly share the same IDs, `_hap1` or `_hap2` is appended to keep them unique.
 - Expression values are the authors' published count tables. They were not reprocessed. Study gene IDs from older annotations are linked to the current assemblies by reciprocal best protein matches (DIAMOND blastp).
 - QTL and GWAS records come from AmaranthQTLdb (342 loci from 23 publications). Each record is shown on the reference genome used by its own study.
-- The *A. acanthochiton*, *A. arenicola*, *A. floridanus* and *A. spinosus* assemblies are from Raiyemo et al. (2026, bioRxiv preprint) and have not yet been publicly released.
 - Results computed by AmaranthusDB are: gene families and orthologs (OrthoFinder 3.2), collinear blocks (DIAMOND blastp and MCScanX), and co-expression correlations. The Help page describes how each was produced.
 - The population diversity pages are in development.
 
